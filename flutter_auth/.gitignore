@@ -1,0 +1,18 @@
+# Next.js
+node_modules/
+.next/
+out/
+
+# Flutter
+flutter_auth/.dart_tool/
+flutter_auth/build/
+flutter_auth/.flutter-plugins
+flutter_auth/.flutter-plugins-dependencies
+
+# IDE
+.vscode/
+.idea/
+
+# Environment
+.env
+.env.local
