@@ -2,15 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_theme.dart';
-import 'auth_gate.dart';
 import 'config.dart';
+import 'models/course.dart';
+import 'run_track_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(
-    url: AppConfig.supabaseUrl,
-    anonKey: AppConfig.supabaseAnonKey,
-  );
+
+  // Rute iz assets/gpx/*.gpx — ako fajl nedostaje, ostaje ugrađena aproksimacija.
+  await CourseStore.load();
+
+  // Supabase se pokreće samo kada su kredencijali prosleđeni preko
+  // --dart-define. Bez njih aplikacija radi lokalno, bez auth backend-a.
+  if (AppConfig.isSupabaseConfigured) {
+    await Supabase.initialize(
+      url: AppConfig.supabaseUrl,
+      publishableKey: AppConfig.effectiveAnonKey,
+    );
+  }
+
   runApp(const AuthApp());
 }
 
@@ -20,10 +30,12 @@ class AuthApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Auth',
+      title: 'Beogradski Maraton — RunTrack',
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
-      home: const AuthGate(),
+      theme: AppTheme.lightTheme(),
+      darkTheme: AppTheme.darkTheme(),
+      themeMode: ThemeMode.dark,
+      home: const RunTrackApp(),
     );
   }
 }

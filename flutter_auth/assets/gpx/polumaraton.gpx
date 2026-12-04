@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PLACEHOLDER — zameni ovaj fajl zvaničnim GPX-om Polumaratona.
+  Aplikacija čita samo <trkpt lat=".." lon="..">; sve ostalo (okrepe, fan zone)
+  se računa iz kilometraže, pa se pinovi sami prerasporede na novu rutu.
+-->
+<gpx version="1.1" creator="RunTrack" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Beogradski polumaraton (aproksimacija)</name>
+    <trkseg>
+      <trkpt lat="44.8153" lon="20.4510"/>
+      <trkpt lat="44.8138" lon="20.4576"/>
+      <trkpt lat="44.8140" lon="20.4600"/>
+      <trkpt lat="44.8110" lon="20.4640"/>
+      <trkpt lat="44.8055" lon="20.4660"/>
+      <trkpt lat="44.7975" lon="20.4670"/>
+      <trkpt lat="44.7885" lon="20.4560"/>
+      <trkpt lat="44.7825" lon="20.4400"/>
+      <trkpt lat="44.7830" lon="20.4260"/>
+      <trkpt lat="44.7895" lon="20.4205"/>
+      <trkpt lat="44.7937" lon="20.4266"/>
+      <trkpt lat="44.8020" lon="20.4230"/>
+      <trkpt lat="44.8100" lon="20.4120"/>
+      <trkpt lat="44.8148" lon="20.4250"/>
+      <trkpt lat="44.8162" lon="20.4430"/>
+      <trkpt lat="44.8153" lon="20.4510"/>
+    </trkseg>
+  </trk>
+</gpx>
