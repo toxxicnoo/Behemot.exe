@@ -35,7 +35,12 @@ class AuthApp extends StatelessWidget {
       theme: AppTheme.lightTheme(),
       darkTheme: AppTheme.darkTheme(),
       themeMode: ThemeMode.dark,
-      home: const RunTrackApp(),
+      home: RunTrackApp(
+        onSosPressed: () {
+          // SOS callback - in production this would send to a backend service
+          debugPrint('SOS signal sent!');
+        },
+      ),
     );
   }
 }

@@ -1,2 +1,7 @@
-2026/12/03-21:39:14.102 5c3c Creating DB C:\Users\Korisnik\AppData\Local\Temp\flutter_tools.5498de96\flutter_tools_chrome_device.e4edde2f\Default\shared_proto_db since it was missing.
-2026/12/03-21:39:14.159 5c3c Reusing MANIFEST C:\Users\Korisnik\AppData\Local\Temp\flutter_tools.5498de96\flutter_tools_chrome_device.e4edde2f\Default\shared_proto_db/MANIFEST-000001
+2026/12/05-13:53:29.705 14ae8 Reusing MANIFEST C:\Users\Korisnik\AppData\Local\Temp\flutter_tools.7f2819c5\flutter_tools_chrome_device.4f6df80d\Default\shared_proto_db/MANIFEST-000001
+2026/12/05-13:53:29.705 14ae8 Recovering log #4
+2026/12/05-13:53:29.707 14ae8 Reusing old log C:\Users\Korisnik\AppData\Local\Temp\flutter_tools.7f2819c5\flutter_tools_chrome_device.4f6df80d\Default\shared_proto_db/000004.log 
+2026/12/05-13:53:29.707 14ae8 Delete type=0 #3
+2026/12/05-13:53:50.827 13fd0 Level-0 table #8: started
+2026/12/05-13:53:50.831 13fd0 Level-0 table #8: 137466 bytes OK
+2026/12/05-13:53:50.832 13fd0 Delete type=0 #4

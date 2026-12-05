@@ -57,7 +57,7 @@ class HomeScreen extends StatelessWidget {
                     'Home',
                     textAlign: TextAlign.center,
                     style: textTheme.displaySmall?.copyWith(
-                      color: AppColors.primary,
+                      color: AppColors.lime,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -66,7 +66,7 @@ class HomeScreen extends StatelessWidget {
                     'Signed in as $email',
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.mutedText,
+                      color: context.textMuted,
                     ),
                   ),
                   const SizedBox(height: 32),

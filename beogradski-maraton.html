@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="sr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B0E0A" />
+  <title>Beogradski Maraton — RunTrack UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root,
+    [data-theme="dark"] {
+      --bg-body-grad: radial-gradient(circle at top, #1b2218 0%, #111410 70%);
+      --bg-outer: #111410;
+      --bg-app: #0B0E0A;
+      --bg-card: #151914;
+      --bg-card-hover: #1B2019;
+      --bg-pill: #1D221B;
+      --bg-bottom: rgba(11, 14, 10, 0.94);
+      --map-bg: #121611;
+      --map-grid: rgba(255, 255, 255, 0.04);
+      --map-river: rgba(198, 241, 66, 0.07);
+      --map-route-muted: rgba(244, 247, 238, 0.28);
+      --lime: #C6F142;
+      --lime-dark: #101605;
+      --lime-soft: rgba(198, 241, 66, 0.14);
+      --text-main: #F4F7EE;
+      --text-muted: #8E9689;
+      --border: rgba(244, 247, 238, 0.08);
+      --border-strong: rgba(198, 241, 66, 0.35);
+      --danger: #FF6B57;
+      --danger-soft: rgba(255, 107, 87, 0.14);
+      --phone-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+      --transition: all 0.25s ease;
+    }
+    [data-theme="light"] {
+      --bg-body-grad: radial-gradient(circle at top, #e7efe0 0%, #dfe5db 75%);
+      --bg-outer: #dfe5db;
+      --bg-app: #F4F6F0;
+      --bg-card: #FFFFFF;
+      --bg-card-hover: #F8FAF5;
+      --bg-pill: #EAEFE4;
+      --bg-bottom: rgba(244, 246, 240, 0.95);
+      --map-bg: #EEF3E8;
+      --map-grid: rgba(16, 22, 5, 0.06);
+      --map-river: rgba(122, 179, 0, 0.16);
+      --map-route-muted: rgba(16, 22, 5, 0.28);
+      --lime: #B7E82B;
+      --lime-dark: #111707;
+      --lime-soft: rgba(138, 194, 0, 0.16);
+      --text-main: #111707;
+      --text-muted: #5C6556;
+      --border: rgba(17, 23, 7, 0.1);
+      --border-strong: rgba(122, 179, 0, 0.45);
+      --danger: #D94332;
+      --danger-soft: rgba(217, 67, 50, 0.12);
+      --phone-shadow: 0 28px 65px rgba(17, 23, 7, 0.16);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; outline: none; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-body-grad);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      transition: background 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .phone {
+      width: 390px; height: 812px; background: var(--bg-app);
+      border-radius: 44px; border: 1px solid var(--border);
+      box-shadow: var(--phone-shadow); position: relative; overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: background-color 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
+      max-width: 100vw; max-height: 100vh;
+    }
+    .status-bar {
+      padding: 16px 24px 8px; display: flex;
+      justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--text-muted); z-index: 20;
+    }
+    .top-actions { display: flex; gap: 8px; align-items: center; }
+    .mini-btn {
+      background: var(--bg-card); color: var(--text-main);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 10px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+    }
+    .mini-btn:hover { border-color: var(--lime); background: var(--lime); color: var(--lime-dark); }
+    .mini-btn:active { transform: scale(0.96); }
+    .icon-btn {
+      background: var(--bg-card); border: 1px solid var(--border);
+      color: var(--text-main); width: 36px; height: 36px;
+      border-radius: 12px; display: flex; align-items: center;
+      justify-content: center; cursor: pointer; font-size: 14px;
+      transition: var(--transition);
+    }
+    .icon-btn:hover { background: var(--lime); color: var(--lime-dark); border-color: var(--lime); }
+    .icon-btn:active { transform: scale(0.94); }
+    .notification-dot {
+      position: absolute; top: 6px; right: 4px; width: 8px; height: 8px;
+      background: var(--danger); border-radius: 50%; border: 2px solid var(--bg-app);
+      opacity: 0; transition: var(--transition);
+    }
+    .notification-dot.active { opacity: 1; animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.2); opacity: 1; }
+    }
+    .screen {
+      display: none; flex: 1; flex-direction: column;
+      overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen.active { display: flex; }
+    .pull-to-refresh { position: relative; overflow: hidden; }
+    .ptr-indicator {
+      position: absolute; top: -60px; left: 50%;
+      transform: translateX(-50%); display: flex;
+      flex-direction: column; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--text-muted);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      opacity: 0; pointer-events: none;
+    }
+    .ptr-indicator.visible { opacity: 1; }
+    .ptr-spinner {
+      width: 24px; height: 24px; border: 2px solid var(--border);
+      border-top-color: var(--lime); border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .btn-lime {
+      width: 100%; background: var(--lime);
+      color: var(--lime-dark); border: none; border-radius: 18px;
+      padding: 16px; font-size: 15px; font-weight: 700;
+      cursor: pointer; margin-top: 4px; transition: var(--transition);
+      box-shadow: 0 4px 12px rgba(198, 241, 66, 0.3);
+    }
+    .btn-lime:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(198, 241, 66, 0.4);
+    }
+    .btn-lime:active { transform: scale(0.98); }
+    .btn-lime:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .auth-footer {
+      display: flex; justify-content: space-between;
+      align-items: center; font-size: 12px;
+      color: var(--text-muted); padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .ghost-link {
+      background: none; border: none; color: var(--text-main);
+      text-decoration: none; border-bottom: 1px solid transparent;
+      font-weight: 600; font-size: 12px; cursor: pointer;
+      transition: var(--transition);
+    }
+    .ghost-link:hover { color: var(--lime); border-bottom-color: var(--lime); }
+    [data-theme="dark"] .ghost-link { color: var(--lime); }
+    .app-top {
+      padding: 8px 24px 14px; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .app-top .title-group h2 {
+      font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+    }
+    .app-top .title-group small {
+      color: var(--text-muted); font-size: 11px;
+      display: block; margin-top: 1px;
+    }
+    .app-header-actions { display: flex; gap: 10px; align-items: center; }
+    .tab-pane {
+      display: none; padding: 0 24px 92px;
+      flex-direction: column; gap: 14px;
+    }
+    .tab-pane.active { display: flex; }
+    .lime-card {
+      background: var(--lime); color: var(--lime-dark);
+      border-radius: 24px; padding: 20px 22px;
+      box-shadow: 0 20px 40px rgba(198, 241, 66, 0.15);
+    }
+    .lime-card .kicker {
+      font-size: 11px; font-weight: 700; opacity: 0.8;
+      margin-bottom: 8px; text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .lime-stat {
+      font-size: 44px; font-weight: 700;
+      letter-spacing: -0.03em; line-height: 1;
+    }
+    .lime-stat span {
+      font-size: 16px; font-weight: 600; margin-left: 4px;
+    }
+    .dark-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 22px; padding: 16px; transition: var(--transition);
+    }
+    .dark-card:hover { border-color: var(--border-strong); }
+    .stats-2x2 {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    }
+    .stat-tile {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px; transition: var(--transition);
+    }
+    .stat-tile:hover {
+      border-color: var(--lime); background: var(--bg-card-hover);
+    }
+    .stat-tile .lbl {
+      font-size: 10px; color: var(--text-muted);
+      margin-bottom: 6px; display: block;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .stat-tile .val { font-size: 20px; font-weight: 700; }
+    .highlight-val {
+      color: var(--lime-dark); background: var(--lime);
+      padding: 2px 8px; border-radius: 8px; font-weight: 700;
+    }
+    [data-theme="dark"] .highlight-val {
+      color: var(--lime); background: transparent; padding: 0;
+    }
+    .list-item {
+      display: flex; justify-content: space-between;
+      align-items: center; padding: 12px 0;
+      border-bottom: 1px solid var(--border); font-size: 13px;
+      transition: var(--transition);
+    }
+    .list-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .list-item:first-child { padding-top: 0; }
+    .list-item:hover {
+      background: var(--bg-pill); border-radius: 12px;
+      padding-left: 8px; padding-right: 8px;
+      margin-left: -8px; margin-right: -8px;
+    }
+    .chips-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .chip {
+      background: var(--bg-pill); color: var(--text-muted);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 16px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+    }
+    .chip:hover { border-color: var(--lime); }
+    .chip.active {
+      background: var(--lime); color: var(--lime-dark);
+      border-color: var(--lime);
+    }
+    .weather-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 16px; background: var(--bg-card);
+      border: 1px solid var(--border); border-radius: 20px;
+    }
+    .weather-big { font-size: 28px; font-weight: 700; }
+    .weather-info { display: flex; flex-direction: column; gap: 2px; }
+    .weather-loc { font-size: 13px; font-weight: 600; }
+    .weather-cond { font-size: 11px; color: var(--text-muted); }
+    .countdown-row { display: flex; gap: 8px; margin-top: 10px; }
+    .countdown-item {
+      flex: 1; text-align: center;
+      background: var(--bg-pill); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px 6px;
+    }
+    .countdown-item .val {
+      font-size: 16px; font-weight: 700;
+      font-family: 'JetBrains Mono', monospace; display: block;
+    }
+    .countdown-item .lbl {
+      font-size: 9px; color: var(--text-muted);
+      text-transform: uppercase; margin-top: 2px;
+    }
+    .map-box {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 24px; overflow: hidden; position: relative;
+      height: 260px;
+    }
+    .map-box svg { width: 100%; height: 100%; display: block; }
+    .map-pin { cursor: pointer; transition: transform 0.15s ease; }
+    .map-pin:hover { transform: scale(1.08); }
+    .map-pin.runner-pin { animation: runnerPulse 2s ease-in-out infinite; }
+    @keyframes runnerPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.15); opacity: 0.85; }
+    }
+    .event-box {
+      background: var(--bg-card); border: 1px solid var(--border-strong);
+      border-radius: 20px; padding: 16px;
+    }
+    .event-badge {
+      display: inline-block; background: var(--lime-soft);
+      color: var(--text-main); border: 1px solid var(--border-strong);
+      font-size: 10px; font-weight: 700; padding: 4px 10px;
+      border-radius: 999px; margin-bottom: 8px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .bib-row { display: flex; gap: 8px; }
+    .bib-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 22px; padding: 18px;
+      display: flex; flex-direction: column; gap: 14px;
+      transition: var(--transition); position: relative; overflow: hidden;
+    }
+    .bib-card:hover {
+      border-color: var(--lime); transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+    }
+    .bib-pill {
+      background: var(--lime-soft); color: var(--text-main);
+      border: 1px solid var(--border-strong);
+      font-size: 10px; font-weight: 700; padding: 4px 9px;
+      border-radius: 8px; text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .bar-bg {
+      height: 6px; background: var(--bg-pill);
+      border-radius: 999px; overflow: hidden; width: 100%;
+    }
+    .bar-fill {
+      height: 100%; background: var(--lime-dark);
+      border-radius: 999px; width: 0%;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    [data-theme="dark"] .bar-fill { background: var(--lime); }
+    .action-soft {
+      background: var(--bg-pill); color: var(--text-main);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 14px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+      width: 100%; text-align: left;
+    }
+    .action-soft:hover {
+      border-color: var(--lime); background: var(--lime);
+      color: var(--lime-dark);
+    }
+    .sos-btn {
+      width: 100%; background: var(--danger-soft);
+      color: var(--danger); border: 1px solid var(--danger);
+      border-radius: 18px; padding: 16px; font-size: 14px;
+      font-weight: 700; cursor: pointer; transition: var(--transition);
+    }
+    .sos-btn:hover {
+      background: var(--danger); color: #fff; transform: translateY(-1px);
+    }
+    .sos-btn:active { transform: scale(0.98); }
+    .empty-state {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 60px 24px;
+      color: var(--text-muted);
+    }
+    .empty-state .empty-icon {
+      font-size: 48px; margin-bottom: 16px; opacity: 0.5;
+    }
+    .empty-state h3 {
+      font-size: 17px; font-weight: 700;
+      color: var(--text-main); margin-bottom: 6px;
+    }
+    .empty-state p {
+      font-size: 13px; line-height: 1.5; max-width: 240px;
+    }
+    .bottom-bar {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 86px; background: var(--bg-bottom);
+      backdrop-filter: blur(12px); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      align-items: center; padding: 0 12px 10px;
+      z-index: 25; transition: background-color 0.35s ease;
+    }
+    .b-nav {
+      background: none; border: none; color: var(--text-muted);
+      font-size: 10px; font-weight: 700; font-family: inherit;
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; gap: 5px; padding: 8px 10px;
+      border-radius: 16px; transition: var(--transition);
+      min-width: 64px;
+    }
+    .b-nav:hover { background: var(--bg-pill); color: var(--text-main); }
+    .b-nav.active {
+      background: var(--lime); color: var(--lime-dark);
+      box-shadow: 0 4px 12px rgba(198, 241, 66, 0.35);
+    }
+    .b-nav .nav-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--danger); opacity: 0;
+      transition: var(--transition);
+    }
+    .b-nav.active .nav-dot { opacity: 1; }
+    .toast {
+      position: fixed; bottom: 100px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--lime); color: var(--lime-dark);
+      font-weight: 700; font-size: 12px;
+      padding: 10px 20px; border-radius: 999px;
+      opacity: 0; pointer-events: none;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 100; white-space: nowrap;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.25);
+      border: 1px solid var(--lime);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.progress { position: relative; padding-right: 30px; }
+    .toast-progress-bar {
+      position: absolute; right: 10px; top: 50%;
+      transform: translateY(-50%); width: 16px; height: 16px;
+      border-radius: 50%; border: 2px solid var(--lime-dark);
+      border-top-color: transparent;
+      animation: spin 0.8s linear infinite;
+    }
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.7); display: none;
+      align-items: center; justify-content: center;
+      padding: 24px; z-index: 60; backdrop-filter: blur(6px);
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 340px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 26px; padding: 24px;
+      display: flex; flex-direction: column; gap: 16px;
+      position: relative; transform: translateY(20px);
+      opacity: 0; transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    .modal-bg.open .modal-card {
+      transform: translateY(0); opacity: 1;
+    }
+    .modal-close {
+      position: absolute; top: 12px; right: 12px;
+      background: none; border: none; color: var(--text-muted);
+      font-size: 18px; cursor: pointer; padding: 4px;
+      border-radius: 8px; transition: var(--transition);
+    }
+    .modal-close:hover {
+      background: var(--bg-pill); color: var(--text-main);
+    }
+    .modal-footer { display: flex; gap: 10px; margin-top: 8px; }
+    .btn-ghost {
+      flex: 1; background: var(--bg-pill);
+      color: var(--text-main); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; font-size: 14px;
+      font-weight: 600; cursor: pointer; transition: var(--transition);
+    }
+    .btn-ghost:hover { border-color: var(--lime); }
+    .loader-overlay {
+      position: fixed; inset: 0; background: var(--bg-app);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 1000;
+    }
+    .loader-overlay.active { display: flex; }
+    .loader-spinner {
+      width: 48px; height: 48px; border: 3px solid var(--border);
+      border-top-color: var(--lime); border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin-bottom: 16px;
+    }
+    :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+    .hidden { display: none !important; }
+    .text-center { text-align: center; }
+    .mt-8 { margin-top: 8px; }
+    .fade-in { animation: fadeIn 0.4s ease both; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="status-bar">
+      <span class="mono" id="statusTime">09:41</span> · <span id="statusGPS">GPS</span>
+      <div class="top-actions">
+        <button class="icon-btn" id="themeToggleBtn" aria-label="Prebaci temu" onclick="toggleTheme()" title="Tema">☀</button>
+        <button class="icon-btn" id="notifBtn" aria-label="Obaveštenja" onclick="toggleNotifications()" title="Obaveštenja">
+          🔔<span class="notification-dot" id="notifDot"></span>
+        </button>
+        <button class="mini-btn" id="roleSwitchBtn" style="display:none;" onclick="toggleRole()">Prebaci ulogu</button>
+        <button class="mini-btn" id="logoutTopBtn" style="display:none;" onclick="logoutApp()">Odjava</button>
+      </div>
+    </div>
+    <div class="toast" id="toastBox"></div>
+    <div class="loader-overlay" id="loaderOverlay">
+      <div class="loader-spinner"></div>
+      <div style="color:var(--text-muted); font-size:13px; font-weight:600;">Učitavanje...</div>
+    </div>
+    <div class="screen active fade-in" id="authScreen">
+      <div class="auth-wrap">
+        <div>
+          <div class="brand-tag">BEOGRADSKI MARATON · RUNTRACK UI</div>
+          <h1 class="hero-heading">Prati svaku trku.<br /><span>Stigni do cilja.</span></h1>
+          <p class="hero-sub">Izaberi da li ulaziš kao trkač sa prolaznim vremenima i mapom staze, ili kao navijač koji prati trkače po BIB broju.</p>
+          <div class="role-grid">
+            <button class="role-box active" id="roleRunnerCard" onclick="setAuthRole('runner')" aria-pressed="true">
+              <span class="r-sub">Učesnik</span>
+              <div class="r-title">Trkač</div>
+            </button>
+            <button class="role-box" id="roleFanCard" onclick="setAuthRole('fan')" aria-pressed="false">
+              <span class="r-sub">Publika</span>
+              <div class="r-title">Navijač</div>
+            </button>
+          </div>
+          <div id="runnerLoginBox">
+            <div class="field">
+              <label>Startni broj (BIB)</label>
+              <input type="text" class="input mono" id="loginBib" value="4072" placeholder="npr. 4072" aria-label="BIB broj" />
+              <div class="field-error" id="runnerBibError">Unesi važeći BIB broj</div>
+            </div>
+            <div class="field">
+              <label>Lozinka / PIN</label>
+              <input type="password" class="input mono" id="loginPin" value="1234" placeholder="Unesi PIN" aria-label="PIN" />
+              <div class="field-error" id="runnerPinError">PIN je obavezan</div>
+            </div>
+          </div>
+          <div id="fanLoginBox" style="display:none;">
+            <div class="field">
+              <label>Ime ili nadimak</label>
+              <input type="text" class="input" id="fanNameInput" value="Luka" placeholder="Tvoje ime" aria-label="Ime navijača" />
+            </div>
+            <div class="field">
+              <label>Početni BIB broj trkača (opciono)</label>
+              <input type="text" class="input mono" id="fanInitialBib" value="4072" placeholder="npr. 4072" aria-label="Početni BIB" />
+            </div>
+          </div>
+          <button class="btn-lime" onclick="loginSubmit()" id="loginBtn">Prijavi se →</button>
+        </div>
+        <div class="auth-footer">
+          <span>Brzi ulaz:</span>
+          <div>
+            <button class="ghost-link" onclick="enterRole('runner')">Trkač</button>
+            <span style="margin:0 6px; opacity:0.5;">·</span>
+            <button class="ghost-link" onclick="enterRole('fan')">Navijač</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="runnerScreen">
+      <div class="app-top">
+        <div class="title-group">
+          <h2 id="runnerTitle">Moja Trka</h2>
+          <small class="mono">BIB #<span id="activeRunnerBib">4072</span> · 21.1 km Polumaraton</small>
+        </div>
+        <div class="app-header-actions">
+          <span class="bib-pill mono">AKTIVNO</span>
+          <button class="icon-btn" id="runnerShareBtn" onclick="shareRunner()" title="Deli progres">⤴</button>
+        </div>
+      </div>
+      <div class="weather-card fade-in">
+        <div class="weather-big" id="weatherTemp">18°</div>
+        <div class="weather-info">
+          <div class="weather-loc" id="weatherLoc">Beograd · Sunčano</div>
+          <div class="weather-cond" id="weatherCond">Vetar 12 km/h · Uskoro 12°</div>
+        </div>
+      </div>
+      <div class="countdown-row">
+        <div class="countdown-item"><span class="val" id="cdDays">00</span><span class="lbl">Dana</span></div>
+        <div class="countdown-item"><span class="val" id="cdHours">00</span><span class="lbl">Sati</span></div>
+        <div class="countdown-item"><span class="val" id="cdMins">00</span><span class="lbl">Min</span></div>
+        <div class="countdown-item"><span class="val" id="cdSecs">00</span><span class="lbl">Sek</span></div>
+      </div>
+      <div class="tab-pane active fade-in" id="r-home">
+        <div class="lime-card">
+          <div class="kicker">PREĐENA DISTANCA</div>
+          <div class="lime-stat mono" id="overviewDist">14.2<span>km</span></div>
+          <div style="margin-top:10px; font-size:12px; font-weight:600; opacity:0.9;">Sledeća okrepa (voda i voće) na <span style="color:var(--lime-dark); font-weight:700;">15.0 km</span></div>
+        </div>
+        <div class="stats-2x2">
+          <div class="stat-tile">
+            <span class="lbl">Prosečan tempo</span>
+            <div class="val mono" id="overviewPace">4:48 <span style="font-size:12px; color:var(--text-muted);">/km</span></div>
+          </div>
+          <div class="stat-tile">
+            <span class="lbl">Vreme trčanja</span>
+            <div class="val mono" id="overviewTime">01:08:12</div>
+          </div>
+          <div class="stat-tile">
+            <span class="lbl">Kalorija</span>
+            <div class="val mono" id="overviewCal">940 <span style="font-size:12px; color:var(--text-muted);">kcal</span></div>
+          </div>
+          <div class="stat-tile">
+            <span class="lbl">Procena cilja</span>
+            <div class="val mono"><span class="highlight-val" id="overviewEst">01:41:15</span></div>
+          </div>
+        </div>
+        <div class="dark-card mt-8">
+          <div style="font-size:12px; font-weight:700; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+            STANICE I PODRŠKA NA STAZI
+            <span class="bib-pill" style="font-size:9px; padding:3px 8px;">Aktuelno</span>
+          </div>
+          <div class="list-item">
+            <span>Okrepna stanica 15 km</span>
+            <span class="mono">Voda · Izotonik · Banane</span>
+          </div>
+          <div class="list-item">
+            <span>Pejsmejker (1:40h)</span>
+            <span class="mono">+120 m ispred</span>
+          </div>
+          <div class="list-item">
+            <span>Medicinski punkt 15.2 km</span>
+            <span class="mono">Na pozivu</span>
+          </div>
+        </div>
+        <button class="sos-btn mt-8" onclick="openSos()">SOS · Pomoć na stazi</button>
+      </div>
+      <div class="tab-pane" id="r-map">
+        <div class="chips-row">
+          <button class="chip active" onclick="chooseRoute(this, '21.1 km Polumaraton', 'Okrepa 15 km · Medicinski punkt 15.2 km')">Polumaraton</button>
+          <button class="chip" onclick="chooseRoute(this, '42.2 km Maraton', 'Okrepa 15 km & 25 km · Gel stanica 20 km')">Maraton</button>
+          <button class="chip" onclick="chooseRoute(this, '10 km Trka', 'Okrepa 5 km · Muzička zona 7 km')">10 km</button>
+        </div>
+        <div class="map-box pull-to-refresh">
+          <svg width="100%" height="100%" viewBox="0 0 342 260" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="riverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="var(--map-river)" />
+                <stop offset="100%" stop-color="rgba(198, 241, 66, 0.03)" />
+              </linearGradient>
+            </defs>
+            <rect width="342" height="260" fill="var(--map-bg)" />
+            <path d="M0 52 H342 M0 104 H342 M0 156 H342 M0 208 H342 M68 0 V260 M136 0 V260 M204 0 V260 M272 0 V260" stroke="var(--map-grid)" stroke-width="1" />
+            <path d="M0 172 Q 105 152 165 84 T 342 38 L 342 0 L 150 0 Q 105 110 0 136 Z" fill="url(#riverGrad)" />
+            <path id="routePath" d="M 60 200 C 115 200 120 128 175 122 C 230 116 245 178 285 158" fill="none" stroke="var(--lime)" stroke-width="4" stroke-linecap="round" />
+            <g class="map-pin" onclick="selectRunnerSpot('Okrepna stanica · 15.0 km', 'Na raspolaganju: voda, izotonik, banane i WC punkt.')">
+              <circle cx="225" cy="138" r="7" fill="var(--bg-card)" stroke="var(--text-main)" stroke-width="2" />
+              <text x="208" y="124" fill="var(--text-muted)" font-size="9" font-family="JetBrains Mono">OKREPA</text>
+            </g>
+            <g id="runnerMyPin" class="map-pin runner-pin" onclick="selectRunnerSpot('Moja lokacija · 14.2 km', 'Nalaziš se kod Brankovog prilaza, tempo 4:48 min/km.')">
+              <circle cx="185" cy="122" r="14" fill="var(--lime-soft)" />
+              <circle cx="185" cy="122" r="6" fill="var(--text-main)" stroke="var(--lime)" stroke-width="2" />
+              <text x="150" y="102" fill="var(--text-main)" font-size="10" font-weight="bold" font-family="JetBrains Mono">MOJA LOKACIJA</text>
+            </g>
+          </svg>
+        </div>
+        <div class="event-box" id="runnerSpotCard">
+          <div class="event-badge mono" id="runnerSpotBadge">MOJA LOKACIJA · 14.2 KM</div>
+          <div style="font-size:15px; font-weight:700; margin-bottom:4px;" id="runnerSpotTitle">Trenutna pozicija na stazi</div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.45;" id="runnerSpotDesc">
+            Nalaziš se kod Brankovog prilaza. Sledeća okrepna stanica je na 15.0 km.
+          </div>
+          <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; color:var(--text-muted);" id="runnerRouteNote">Okrepa 15 km · Medicinski punkt 15.2 km</span>
+            <button class="mini-btn" onclick="centerOnRunner()">Moja lokacija</button>
+          </div>
+        </div>
+      </div>
+      <div class="tab-pane" id="r-splits">
+        <div class="dark-card">
+          <div style="font-size:12px; font-weight:700; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+            PROLAZNA VREMENA
+            <button class="mini-btn" style="padding:4px 8px; font-size:10px;" onclick="refreshSplits()">⟳</button>
+          </div>
+          <div class="list-item">
+            <span class="mono">5.0 km</span>
+            <span style="color:var(--text-muted);">Tempo 4:52</span>
+            <span class="mono">00:24:20</span>
+          </div>
+          <div class="list-item">
+            <span class="mono">10.0 km</span>
+            <span style="color:var(--text-muted);">Tempo 4:49</span>
+            <span class="mono">00:48:10</span>
+          </div>
+          <div class="list-item highlight-val" style="background:var(--lime-soft); border-radius:12px; padding:8px;">
+            <span class="mono">14.2 km (Sada)</span>
+            <span class="mono">Tempo 4:48</span>
+            <span class="mono">01:08:12</span>
+          </div>
+          <div class="list-item" style="opacity:0.5;">
+            <span class="mono">21.1 km (Cilj)</span>
+            <span>Procena</span>
+            <span class="mono">01:41:15</span>
+          </div>
+        </div>
+        <button class="action-soft mt-8" onclick="showToast('Digitalna kartica prolaznih vremena sačuvana u galeriju')">Sačuvaj prolazna vremena</button>
+        <button class="action-soft mt-8" onclick="shareRunner()">Deli progres na društvenim mrežama</button>
+      </div>
+      <div class="bottom-bar">
+        <button class="b-nav active" onclick="switchRunnerTab('home', 'Moja Trka', this)">Pregled</button>
+        <button class="b-nav" onclick="switchRunnerTab('map', 'Mapa Staze', this)">Mapa</button>
+        <button class="b-nav" onclick="switchRunnerTab('splits', 'Prolazna Vremena', this)">Prolazna</button>
+      </div>
+    </div>
+    <div class="screen" id="fanScreen">
+      <div class="app-top">
+        <div class="title-group">
+          <h2 id="fanTitle">Praćenje po BIB-u</h2>
+          <small>Navijač · <span id="fanDisplayName">Luka</span></small>
+        </div>
+        <span class="bib-pill mono">FAN MODE</span>
+      </div>
+      <div class="tab-pane active fade-in" id="f-bib">
+        <div class="dark-card">
+          <label style="display:block; font-size:11px; color:var(--text-muted); margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em;">
+            Dodaj trkača po BIB broju
+          </label>
+          <div class="bib-row">
+            <input type="text" class="input mono" id="addBibField" placeholder="Unesi BIB broj (npr. 1184)" aria-label="BIB broj" />
+            <button class="mini-btn" style="background:var(--lime); color:var(--lime-dark); border:none; padding:0 18px; border-radius:14px; font-size:13px;" onclick="addBibRunner()">+ Dodaj</button>
+          </div>
+          <div class="field-error" id="addBibError" style="margin-top:6px; text-align:left;"></div>
+        </div>
+        <div id="bibListContainer" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="bib-card fade-in">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="bib-pill mono">BIB #4072</span>
+                <div style="font-size:17px; font-weight:700; margin-top:5px;">Marko Petrović</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="mono" style="font-size:17px; font-weight:700;">14.2 km</div>
+                <div style="font-size:11px; color:var(--text-muted);">Tempo 4:48 /km</div>
+              </div>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill" id="barFill4072" style="width: 67%;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
+              <span>Lokacija: Brankov prilaz</span>
+              <button class="ghost-link" onclick="focusTrackedOnMap('4072', 'Marko Petrović', '14.2 km · Brankov prilaz', 185, 122)">Prikaži na mapi →</button>
+            </div>
+            <button class="action-soft mt-8" onclick="showToast('Poslat navijački zvuk za BIB #4072')">Pošalji podršku u slušalice</button>
+          </div>
+          <div class="bib-card fade-in">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="bib-pill mono">BIB #892</span>
+                <div style="font-size:17px; font-weight:700; margin-top:5px;">Jelena Kovačević</div>
+              </div>
+              <div style="text-align:right;">
+                <div class="mono" style="font-size:17px; font-weight:700;">18.5 km</div>
+                <div style="font-size:11px; color:var(--text-muted);">Tempo 5:10 /km</div>
+              </div>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill" id="barFill892" style="width: 88%;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
+              <span>Lokacija: Novi Beograd · Bulevar</span>
+              <button class="ghost-link" onclick="focusTrackedOnMap('892', 'Jelena Kovačević', '18.5 km · Novi Beograd', 110, 178)">Prikaži na mapi →</button>
+            </div>
+            <button class="action-soft mt-8" onclick="showToast('Poslat navijački zvuk za BIB #892')">Pošalji podršku u slušalice</button>
+          </div>
+        </div>
+        <div id="bibEmptyState" class="empty-state hidden">
+          <div class="empty-icon">🏃‍♂️</div>
+          <h3>Još nema praćenih trkača</h3>
+          <p>Unesi BIB broj gore da pratite njihovo kretanje po stazi u realnom vremenu.</p>
+        </div>
+      </div>
+      <div class="tab-pane" id="f-map">
+        <div class="map-box">
+          <svg width="100%" height="100%" viewBox="0 0 342 260" preserveAspectRatio="xMidYMid slice">
+            <rect width="342" height="260" fill="var(--map-bg)" />
+            <path d="M0 52 H342 M0 104 H342 M0 156 H342 M0 208 H342 M68 0 V260 M136 0 V260 M204 0 V260 M272 0 V260" stroke="var(--map-grid)" stroke-width="1" />
+            <path d="M0 172 Q 105 152 165 84 T 342 38 L 342 0 L 150 0 Q 105 110 0 136 Z" fill="var(--map-river)" />
+            <path d="M 60 200 C 115 200 120 128 175 122 C 230 116 245 178 285 158" fill="none" stroke="var(--map-route-muted)" stroke-width="3" stroke-dasharray="5 4" />
+            <g class="map-pin" onclick="selectFanSpot('FAN ZONA · TERAZIJE', 'Glavna bina i navijački kutak', '09:00–14:00 · DJ program, rekviziti za navijanje i prenos prolaznih vremena.')">
+              <circle cx="275" cy="156" r="8" fill="var(--lime)" stroke="var(--text-main)" stroke-width="1.5" />
+              <text x="242" y="142" fill="var(--text-main)" font-size="9" font-weight="bold" font-family="JetBrains Mono">TERAZIJE</text>
+            </g>
+            <g class="map-pin" onclick="selectFanSpot('FAN ZONA · MOST NA ADI', 'Ritam zona i bubnjari', '10:00–13:30 · Udaraljke i energična podrška trkačima na usponu.')">
+              <circle cx="135" cy="144" r="8" fill="var(--lime)" stroke="var(--text-main)" stroke-width="1.5" />
+              <text x="102" y="130" fill="var(--text-main)" font-size="9" font-weight="bold" font-family="JetBrains Mono">MOST NA ADI</text>
+            </g>
+            <g id="fanTrackedPin" class="map-pin runner-pin" onclick="selectFanSpot('PRVAĆENI TRKAČ · BIB #4072', 'Marko Petrović · 14.2 km', 'Trenutno kod Brankovog prilaza, tempo 4:48 min/km. Očekivan prolazak kroz centar za ~11 min.')">
+              <circle cx="185" cy="122" r="14" fill="var(--lime-soft)" />
+              <circle cx="185" cy="122" r="6" fill="var(--text-main)" stroke="var(--lime)" stroke-width="2" />
+              <text id="fanTrackedLabel" x="152" y="102" fill="var(--text-main)" font-size="10" font-weight="bold" font-family="JetBrains Mono">BIB #4072</text>
+            </g>
+          </svg>
+        </div>
+        <div class="event-box" id="fanInfoBox">
+          <div class="event-badge mono" id="fanSpotTag">PRVAĆENI TRKAČ · BIB #4072</div>
+          <div style="font-size:15px; font-weight:700; margin-bottom:4px;" id="fanSpotTitle">Marko Petrović · 14.2 km</div>
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.5;" id="fanSpotDesc">
+            Trenutno kod Brankovog prilaza, tempo 4:48 min/km. Klikni bilo koji pin na mapi za dešavanja i fan zone.
+          </div>
+        </div>
+        <div class="dark-card mt-8">
+          <div style="font-size:12px; font-weight:700; margin-bottom:10px;">DEŠAVANJA PO LOKACIJAMA</div>
+          <div class="list-item" style="cursor:pointer;" onclick="selectFanSpot('FAN ZONA · TERAZIJE', 'Glavna bina i navijački kutak', '09:00–14:00 · DJ program, rekviziti za navijanje i prenos prolaznih vremena.')">
+            <span>Terazije · Fan zona</span>
+            <span class="mono">09:00–14:00</span>
+          </div>
+          <div class="list-item" style="cursor:pointer;" onclick="selectFanSpot('FAN ZONA · MOST NA ADI', 'Ritam zona i bubnjari', '10:00–13:30 · Udaraljke i energična podrška trkačima na usponu.')">
+            <span>Most na Adi · Ritam zona</span>
+            <span class="mono">10:00–13:30</span>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-bar">
+        <button class="b-nav active" onclick="switchFanTab('bib', 'Praćenje po BIB-u', this)">Trkači (BIB)</button>
+        <button class="b-nav" onclick="switchFanTab('map', 'Mapa i Dešavanja', this)">Mapa</button>
+      </div>
+    </div>
+    <div class="modal-bg" id="sosModal" onclick="closeSosOutside(event)">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeSos()">✕</button>
+        <div class="event-badge mono" style="background:var(--danger-soft); color:var(--danger); border-color:var(--danger);">SOS ASISTENCIJA</div>
+        <h3 style="font-size:22px; font-weight:700;">Hitna pomoć na stazi</h3>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.5;">
+          Šalje tvoju lokaciju (14.2 km) i startni broj <span class="mono" style="color:var(--text-main);">#4072</span> najbližoj medicinskoj ekipi.
+        </p>
+        <div class="modal-footer">
+          <button class="btn-ghost" onclick="closeSos()">Otkaži</button>
+          <button class="btn-lime" style="background:var(--danger); color:#fff; border:none; box-shadow:none;" onclick="sendSos()">Pošalji SOS signal</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-bg" id="settingsModal" onclick="closeSettingsOutside(event)">
+      <div class="modal-card" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeSettings()">✕</button>
+        <h3 style="font-size:20px; font-weight:700;">Podešavanja</h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text-muted); border-bottom:1px solid var(--border); padding-bottom:12px;">
+          <span>Tamna tema</span>
+          <label style="position:relative; display:inline-block; width:44px; height:24px;">
+            <input type="checkbox" id="themeSettingToggle" style="opacity:0; width:0; height:0;" onchange="toggleThemeFromSetting()">
+            <span style="position:absolute; inset:0; background:var(--border); border-radius:24px; transition:var(--transition);"></span>
+            <span style="position:absolute; top:2px; left:2px; width:20px; height:20px; background:#fff; border-radius:50%; transition:var(--transition);"></span>
+          </label>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text-muted); border-bottom:1px solid var(--border); padding:12px 0;">
+          <span>Obaveštenja</span>
+          <label style="position:relative; display:inline-block; width:44px; height:24px;">
+            <input type="checkbox" id="notifSettingToggle" checked style="opacity:0; width:0; height:0;">
+            <span style="position:absolute; inset:0; background:var(--border); border-radius:24px; transition:var(--transition);"></span>
+            <span style="position:absolute; top:2px; left:2px; width:20px; height:20px; background:#fff; border-radius:50%; transition:var(--transition);"></span>
+          </label>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text-muted); padding:12px 0;">
+          <span>Verzija aplikacije</span>
+          <span style="color:var(--lime); font-weight:700;">2.1.0 · Build 4072</span>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-ghost" onclick="closeSettings()">Zatvori</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-bg" id="notifPanel" onclick="closeNotificationsOutside(event)">
+      <div class="modal-card" style="max-height:80vh; overflow-y:auto;" onclick="event.stopPropagation()">
+        <button class="modal-close" onclick="closeNotifications()">✕</button>
+        <h3 style="font-size:20px; font-weight:700;">Obaveštenja</h3>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="list-item" style="padding:12px 0;">
+            <div>
+              <div style="font-weight:700; font-size:14px;">Trka je započela!</div>
+              <div style="font-size:12px; color:var(--text-muted);">Beogradski maraton 2026 · Početak za 15 min</div>
+            </div>
+          </div>
+          <div class="list-item" style="padding:12px 0;">
+            <div>
+              <div style="font-weight:700; font-size:14px;">Novo prolazno vreme</div>
+              <div style="font-size:12px; color:var(--text-muted);">BIB #4072 prošao 10.0 km u 00:48:10</div>
+            </div>
+          </div>
+          <div class="list-item" style="padding:12px 0;">
+            <div>
+              <div style="font-weight:700; font-size:14px;">Obaveštenje o vremenu</div>
+              <div style="font-size:12px; color:var(--text-muted);">Očekuje se kiša posle 14:00 u centru Beograda</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content:flex-end; margin-top:16px;">
+          <button class="btn-ghost" onclick="closeNotifications()">Označi sve pročitanim</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    let authRole = 'runner';
+    let currentRole = null;
+    let toastTimer = null;
+    let ptrStartY = null;
+    let isRefreshing = false;
+    let runnerInterval = null;
+    let runnerPosition = { dist: 14.2, x: 185, y: 122 };
+    let trackedBibs = [
+      { bib: '4072', name: 'Marko Petrović', dist: 14.2, pace: '4:48', loc: 'Brankov prilaz', x: 185, y: 122, bar: 67 },
+      { bib: '892', name: 'Jelena Kovačević', dist: 18.5, pace: '5:10', loc: 'Novi Beograd · Bulevar', x: 110, y: 178, bar: 88 }
+    ];
+    const raceDay = new Date('2026-04-19T09:00:00').getTime();
+
+    function showToast(text, duration = 2300) {
+      const box = document.getElementById('toastBox');
+      box.textContent = text;
+      box.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.remove('show'), duration);
+    }
+
+    function setLoading(show) {
+      const el = document.getElementById('loaderOverlay');
+      if (show) el.classList.add('active'); else el.classList.remove('active');
+    }
+
+    function formatTime(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      return [h, m, s].map(v => v.toString().padStart(2, '0')).join(':');
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isDark = root.getAttribute('data-theme') !== 'light';
+      const nextTheme = isDark ? 'light' : 'dark';
+      root.setAttribute('data-theme', nextTheme);
+      document.getElementById('themeToggleBtn').textContent = nextTheme === 'light' ? '☾' : '☀';
+      showToast(nextTheme === 'light' ? 'Uključena svetla tema (Light)' : 'Uključena tamna tema (Dark)');
+      localStorage.setItem('rt-theme', nextTheme);
+    }
+
+    function toggleThemeFromSetting() {
+      const cb = document.getElementById('themeSettingToggle');
+      const root = document.documentElement;
+      const next = cb.checked ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      document.getElementById('themeToggleBtn').textContent = next === 'light' ? '☾' : '☀';
+      localStorage.setItem('rt-theme', next);
+    }
+
+    function loadSavedTheme() {
+      const saved = localStorage.getItem('rt-theme');
+      if (saved) {
+        document.documentElement.setAttribute('data-theme', saved);
+        document.getElementById('themeToggleBtn').textContent = saved === 'light' ? '☾' : '☀';
+        document.getElementById('themeSettingToggle').checked = saved === 'light';
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('statusTime').textContent = now.toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function updateCountdown() {
+      const now = new Date().getTime();
+      const diff = raceDay - now;
+      if (diff <= 0) {
+        ['cdDays','cdHours','cdMins','cdSecs'].forEach(id => document.getElementById(id).textContent = '00');
+        return;
+      }
+      document.getElementById('cdDays').textContent = Math.floor(diff / (1000 * 60 * 60 * 24)).toString().padStart(2, '0');
+      document.getElementById('cdHours').textContent = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)).toString().padStart(2, '0');
+      document.getElementById('cdMins').textContent = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
+      document.getElementById('cdSecs').textContent = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
+    }
+    setInterval(updateCountdown, 1000);
+    updateCountdown();
+
+    function updateWeather() {
+      const temps = [16, 17, 18, 19];
+      document.getElementById('weatherTemp').textContent = temps[Math.floor(Math.random() * temps.length)] + '°';
+    }
+    setInterval(updateWeather, 60000);
+    updateWeather();
+    function setAuthRole(role) {
+      authRole = role;
+      const runnerActive = role === 'runner';
+      document.getElementById('roleRunnerCard').classList.toggle('active', runnerActive);
+      document.getElementById('roleFanCard').classList.toggle('active', !runnerActive);
+      document.getElementById('roleRunnerCard').setAttribute('aria-pressed', runnerActive);
+      document.getElementById('roleFanCard').setAttribute('aria-pressed', !runnerActive);
+      document.getElementById('runnerLoginBox').style.display = runnerActive ? 'block' : 'none';
+      document.getElementById('fanLoginBox').style.display = runnerActive ? 'none' : 'block';
+      clearFieldErrors();
+    }
+
+    function clearFieldErrors() {
+      ['runnerBibError', 'runnerPinError', 'addBibError'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('visible');
+      });
+      ['loginBib', 'loginPin', 'addBibField'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('error');
+      });
+    }
+
+    function loginSubmit() {
+      clearFieldErrors();
+      let valid = true;
+      if (authRole === 'runner') {
+        const bib = document.getElementById('loginBib').value.trim();
+        const pin = document.getElementById('loginPin').value.trim();
+        if (!bib) {
+          document.getElementById('loginBib').classList.add('error');
+          document.getElementById('runnerBibError').classList.add('visible');
+          valid = false;
+        }
+        if (!pin) {
+          document.getElementById('loginPin').classList.add('error');
+          document.getElementById('runnerPinError').classList.add('visible');
+          valid = false;
+        }
+        if (!valid) return;
+        document.getElementById('activeRunnerBib').textContent = bib;
+      } else {
+        const name = document.getElementById('fanNameInput').value.trim() || 'Navijač';
+        document.getElementById('fanDisplayName').textContent = name;
+        const initBib = document.getElementById('fanInitialBib').value.trim();
+        if (initBib) {
+          document.getElementById('fanTrackedLabel').textContent = 'BIB #' + initBib;
+          document.getElementById('fanSpotTag').textContent = 'PRVAĆENI TRKAČ · BIB #' + initBib;
+          document.getElementById('fanSpotTitle').textContent = 'Takmičar #' + initBib + ' · Uživo';
+        }
+      }
+      setLoading(true);
+      setTimeout(() => {
+        setLoading(false);
+        enterRole(authRole);
+        showToast(authRole === 'runner' ? 'Dobrodošao, trkaču!' : 'Dobrodošao, navijaču!');
+      }, 700);
+    }
+
+    function enterRole(role) {
+      currentRole = role;
+      document.getElementById('authScreen').classList.remove('active');
+      document.getElementById('runnerScreen').classList.toggle('active', role === 'runner');
+      document.getElementById('fanScreen').classList.toggle('active', role === 'fan');
+      document.getElementById('roleSwitchBtn').style.display = 'inline-block';
+      document.getElementById('logoutTopBtn').style.display = 'inline-block';
+      document.getElementById('roleSwitchBtn').textContent = role === 'runner' ? '→ Navijač' : '→ Trkač';
+      if (role === 'runner') startRunnerSimulation();
+      else stopRunnerSimulation();
+    }
+
+    function toggleRole() {
+      if (!currentRole) return;
+      stopRunnerSimulation();
+      enterRole(currentRole === 'runner' ? 'fan' : 'runner');
+    }
+
+    function logoutApp() {
+      stopRunnerSimulation();
+      currentRole = null;
+      document.getElementById('runnerScreen').classList.remove('active');
+      document.getElementById('fanScreen').classList.remove('active');
+      document.getElementById('authScreen').classList.add('active');
+      document.getElementById('roleSwitchBtn').style.display = 'none';
+      document.getElementById('logoutTopBtn').style.display = 'none';
+    }
+
+    function switchRunnerTab(tab, title, btn) {
+      document.querySelectorAll('#runnerScreen .tab-pane').forEach(el => el.classList.remove('active'));
+      document.getElementById('r-' + tab).classList.add('active');
+      document.getElementById('runnerTitle').textContent = title;
+      document.querySelectorAll('#runnerScreen .b-nav').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function switchFanTab(tab, title, btn) {
+      document.querySelectorAll('#fanScreen .tab-pane').forEach(el => el.classList.remove('active'));
+      document.getElementById('f-' + tab).classList.add('active');
+      document.getElementById('fanTitle').textContent = title;
+      document.querySelectorAll('#fanScreen .b-nav').forEach(el => el.classList.remove('active'));
+      btn.classList.add('active');
+    }
+    function startRunnerSimulation() {
+      if (runnerInterval) clearInterval(runnerInterval);
+      runnerPosition = { dist: 14.2, x: 185, y: 122 };
+      runnerInterval = setInterval(() => {
+        runnerPosition.dist += 0.003;
+        if (runnerPosition.dist > 21.1) runnerPosition.dist = 14.2;
+        const d = document.getElementById('overviewDist');
+        if (d) d.innerHTML = runnerPosition.dist.toFixed(1) + '<span>km</span>';
+        const t = document.getElementById('overviewTime');
+        if (t) {
+          const seconds = Math.floor(runnerPosition.dist / 4.48 * 60);
+          t.textContent = formatTime(seconds);
+        }
+      }, 3000);
+    }
+
+    function stopRunnerSimulation() {
+      if (runnerInterval) clearInterval(runnerInterval);
+      runnerInterval = null;
+    }
+
+    function chooseRoute(btn, label, note) {
+      document.querySelectorAll('#r-map .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('runnerRouteNote').textContent = note;
+      showToast('Izabrana staza: ' + label);
+    }
+
+    function selectRunnerSpot(title, desc) {
+      document.getElementById('runnerSpotBadge').textContent = 'LOKACIJA NA STAZI';
+      document.getElementById('runnerSpotTitle').textContent = title;
+      document.getElementById('runnerSpotDesc').textContent = desc;
+    }
+
+    function centerOnRunner() {
+      selectRunnerSpot('Moja lokacija · 14.2 km', 'Fokusirano na tvoju trenutnu poziciju na stazi.');
+      showToast('Lokacija trkača fokusirana');
+    }
+
+    function refreshSplits() {
+      showToast('Prolazna vremena osvežena');
+    }
+
+    function shareRunner() {
+      const bib = document.getElementById('activeRunnerBib')?.textContent || '4072';
+      showToast('Progres deljen: BIB #' + bib);
+    }
+
+    function renderBibList() {
+      const container = document.getElementById('bibListContainer');
+      const empty = document.getElementById('bibEmptyState');
+      container.innerHTML = '';
+      if (trackedBibs.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      trackedBibs.forEach(r => {
+        const card = document.createElement('div');
+        card.className = 'bib-card fade-in';
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <span class="bib-pill mono">BIB #${r.bib}</span>
+              <div style="font-size:17px; font-weight:700; margin-top:5px;">${r.name}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="mono" style="font-size:17px; font-weight:700;">${r.dist} km</div>
+              <div style="font-size:11px; color:var(--text-muted);">Tempo ${r.pace} /km</div>
+            </div>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill" id="barFill${r.bib}" style="width: ${r.bar}%;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
+            <span>Lokacija: ${r.loc}</span>
+            <button class="ghost-link" onclick="focusTrackedOnMap('${r.bib}', '${r.name}', '${r.dist} km · ${r.loc}', ${r.x}, ${r.y})">Prikaži na mapi →</button>
+          </div>
+          <button class="action-soft mt-8" onclick="showToast('Poslat navijački zvuk za BIB #${r.bib}')">Pošalji podršku u slušalice</button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function addBibRunner() {
+      clearFieldErrors();
+      const input = document.getElementById('addBibField');
+      const bib = input.value.trim().replace(/^#/, '');
+      if (!bib) {
+        input.classList.add('error');
+        document.getElementById('addBibError').textContent = 'Unesi BIB broj';
+        document.getElementById('addBibError').classList.add('visible');
+        return;
+      }
+      if (trackedBibs.some(b => b.bib === bib)) {
+        input.classList.add('error');
+        document.getElementById('addBibError').textContent = 'Ovaj BIB već se prati';
+        document.getElementById('addBibError').classList.add('visible');
+        return;
+      }
+      const newBib = {
+        bib, name: 'Trkač #' + bib, dist: (Math.random() * 15 + 3).toFixed(1),
+        pace: (4 + Math.random() * 2).toFixed(2).replace('.', ':') + ' /km',
+        loc: 'Staza Beograda',
+        x: 120 + Math.random() * 150,
+        y: 100 + Math.random() * 140,
+        bar: Math.floor(Math.random() * 70) + 20
+      };
+      trackedBibs.unshift(newBib);
+      renderBibList();
+      input.value = '';
+      showToast('Dodat BIB #' + bib);
+    }
+
+    function focusTrackedOnMap(bib, name, locText, x, y) {
+      const fanMapBtn = document.querySelectorAll('#fanScreen .b-nav')[1];
+      switchFanTab('map', 'Mapa i Dešavanja', fanMapBtn);
+      const pin = document.getElementById('fanTrackedPin');
+      const circles = pin.querySelectorAll('circle');
+      circles[0].setAttribute('cx', x);
+      circles[0].setAttribute('cy', y);
+      circles[1].setAttribute('cx', x);
+      circles[1].setAttribute('cy', y);
+      const label = document.getElementById('fanTrackedLabel');
+      label.setAttribute('x', Math.max(12, x - 26));
+      label.setAttribute('y', Math.max(20, y - 20));
+      label.textContent = 'BIB #' + bib;
+      selectFanSpot('PRVAĆENI TRKAČ · BIB #' + bib, name, 'Trenutna lokacija: ' + locText + '.');
+      showToast('Prikazana lokacija za BIB #' + bib);
+    }
+
+    function selectFanSpot(tag, title, desc) {
+      document.getElementById('fanSpotTag').textContent = tag;
+      document.getElementById('fanSpotTitle').textContent = title;
+      document.getElementById('fanSpotDesc').textContent = desc;
+    }
+    const ptr = document.getElementById('ptrIndicator');
+    const ptrText = document.getElementById('ptrText');
+
+    document.addEventListener('touchstart', e => {
+      if (e.target.closest('.map-box')) ptrStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', e => {
+      if (ptrStartY === null || isRefreshing) return;
+      const diff = e.touches[0].clientY - ptrStartY;
+      if (diff > 0) {
+        ptr.style.transform = `translateX(-50%) translateY(${Math.min(diff / 3, 40)}px)`;
+        if (diff > 60) ptr.classList.add('visible');
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', async e => {
+      if (ptrStartY === null || isRefreshing) { ptrStartY = null; return; }
+      const diff = e.changedTouches[0].clientY - ptrStartY;
+      ptrStartY = null;
+      ptr.style.transform = `translateX(-50%) translateY(0)`;
+      ptr.classList.remove('visible');
+      if (diff > 80) {
+        await performRefresh();
+      }
+    });
+
+    async function performRefresh() {
+      isRefreshing = true;
+      ptrText.textContent = 'Osvežavanje podataka...';
+      ptr.style.transform = `translateX(-50%) translateY(40px)`;
+      ptr.classList.add('visible');
+      await new Promise(r => setTimeout(r, 1200));
+      ptr.classList.remove('visible');
+      ptr.style.transform = `translateX(-50%) translateY(0)`;
+      isRefreshing = false;
+      showToast('Podaci su osveženi');
+      const d = document.getElementById('overviewDist');
+      if (d) {
+        const cur = parseFloat(d.textContent) || 14.2;
+        d.innerHTML = (cur + 0.1).toFixed(1) + '<span>km</span>';
+      }
+      renderBibList();
+    }
+
+    function openSos() {
+      document.getElementById('sosModal').classList.add('open');
+    }
+
+    function closeSos() {
+      document.getElementById('sosModal').classList.remove('open');
+    }
+
+    function closeSosOutside(e) {
+      if (e.target.id === 'sosModal') closeSos();
+    }
+
+    function sendSos() {
+      closeSos();
+      setLoading(true);
+      setTimeout(() => {
+        setLoading(false);
+        showToast('SOS signal poslat medicinskoj ekipi');
+      }, 1000);
+    }
+
+    function openSettings() {
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function closeSettingsOutside(e) {
+      if (e.target.id === 'settingsModal') closeSettings();
+    }
+
+    function toggleNotifications() {
+      const panel = document.getElementById('notifPanel');
+      const dot = document.getElementById('notifDot');
+      const isOpen = panel.classList.contains('open');
+      if (isOpen) {
+        closeNotifications();
+      } else {
+        panel.classList.add('open');
+        dot.classList.remove('active');
+        localStorage.setItem('rt-notif-read', 'true');
+      }
+    }
+
+    function closeNotifications() {
+      document.getElementById('notifPanel').classList.remove('open');
+    }
+
+    function closeNotificationsOutside(e) {
+      if (e.target.id === 'notifPanel') closeNotifications();
+    }
+
+    loadSavedTheme();
+    renderBibList();
+
+    document.querySelectorAll('input').forEach(input => {
+      input.addEventListener('keypress', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (authRole === 'runner') loginSubmit();
+          else if (input.id === 'addBibField') addBibRunner();
+        }
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        closeSos();
+        closeSettings();
+        closeNotifications();
+      }
+    });
+  </script>
+</body>
+</html>

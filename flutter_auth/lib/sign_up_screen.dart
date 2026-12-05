@@ -141,7 +141,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     }),
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
-            activeColor: AppColors.primary,
+            activeColor: AppColors.lime,
             title: Text(
               'Agree the terms of use and privacy policy',
               style: Theme.of(context).textTheme.bodyMedium,

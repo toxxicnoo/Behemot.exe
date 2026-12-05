@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../app_theme.dart';
 
@@ -48,7 +47,7 @@ class AuthScaffold extends StatelessWidget {
                   Text(
                     title,
                     style: textTheme.displaySmall?.copyWith(
-                      color: AppColors.primary,
+                      color: AppColors.lime,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -56,7 +55,7 @@ class AuthScaffold extends StatelessWidget {
                   Text(
                     subtitle,
                     style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.mutedText,
+                      color: context.textMuted,
                     ),
                   ),
                   const SizedBox(height: 32),
@@ -109,7 +108,7 @@ class AuthTextField extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: AppColors.text,
+            color: context.textMain,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -147,7 +146,7 @@ class PasswordVisibilityToggle extends StatelessWidget {
       tooltip: isObscured ? 'Show password' : 'Hide password',
       icon: Icon(
         isObscured ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-        color: AppColors.mutedText,
+        color: context.textMuted,
       ),
       onPressed: onToggle,
     );
@@ -174,9 +173,9 @@ class PrimaryButton extends StatelessWidget {
           ? SizedBox(
               height: 20,
               width: 20,
-              child: CircularProgressIndicator(
+              child: const CircularProgressIndicator(
                 strokeWidth: 2,
-                color: Theme.of(context).colorScheme.onPrimary,
+                color: AppColors.limeDark,
               ),
             )
           : Text(label),
@@ -198,7 +197,7 @@ class AuthErrorText extends StatelessWidget {
       liveRegion: true,
       child: Text(
         message,
-        style: const TextStyle(color: AppColors.error),
+        style: const TextStyle(color: AppColors.danger),
       ),
     );
   }

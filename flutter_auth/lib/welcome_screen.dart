@@ -20,7 +20,7 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final mutedStyle = textTheme.bodyMedium?.copyWith(color: AppColors.mutedText);
+    final mutedStyle = textTheme.bodyMedium?.copyWith(color: context.textMuted);
 
     return Scaffold(
       body: SafeArea(
@@ -36,7 +36,7 @@ class WelcomeScreen extends StatelessWidget {
                   Text(
                     'Welcome',
                     style: textTheme.displayMedium?.copyWith(
-                      color: AppColors.primary,
+                      color: AppColors.lime,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
