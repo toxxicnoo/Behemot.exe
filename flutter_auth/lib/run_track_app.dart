@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 
 import 'auth_service.dart';
 import 'models/course.dart';
@@ -35,10 +36,11 @@ class _RunTrackAppState extends State<RunTrackApp> {
   bool _showToastFlag = false;
 
   // Runner state
-  double _progress = 0.0;
+  double _progress = 0.673;
   String _pace = '—';
   Duration _elapsed = Duration.zero;
   List<SplitRow> _splits = const [];
+  StreamSubscription<List<LivePosition>>? _positionsSubscription;
 
   @override
   void initState() {
@@ -61,9 +63,24 @@ class _RunTrackAppState extends State<RunTrackApp> {
         _profile = profile;
       });
       await _loadFollowedBibs();
+      if (!_repo.isEnabled && profile.followedBibs.isNotEmpty) {
+        setState(() {
+          _trackedBibs = profile.followedBibs
+              .map((bib) => <String, dynamic>{
+                    'bib': bib,
+                    'name': 'Trkač #$bib',
+                    'dist': '0.0 km',
+                    'pace': '—',
+                    'loc': 'Čekam poziciju',
+                    'bar': 0,
+                  })
+              .toList();
+        });
+      }
       if (profile.isRunner && profile.bib != null) {
         await _loadSplits(profile.bib!);
       }
+      if (profile.isFan) _watchPositions();
     }
   }
 
@@ -80,14 +97,49 @@ class _RunTrackAppState extends State<RunTrackApp> {
     final bibs = await _repo.fetchMyFollows();
     // Convert to Map format for screens
     setState(() {
-      _trackedBibs = bibs.map((bib) => <String, dynamic>{
-        'bib': bib,
-        'name': 'Trkač #$bib',
-        'dist': '0.0 km',
-        'pace': '—',
-        'loc': 'Čekam poziciju',
-        'bar': 0,
+      _trackedBibs = bibs
+          .map((bib) => <String, dynamic>{
+                'bib': bib,
+                'name': 'Trkač #$bib',
+                'dist': '0.0 km',
+                'pace': '—',
+                'loc': 'Čekam poziciju',
+                'bar': 0,
+              })
+          .toList();
+    });
+  }
+
+  void _watchPositions() {
+    _positionsSubscription?.cancel();
+    _positionsSubscription = _repo.watchPositions().listen((positions) {
+      if (!mounted || _trackedBibs.isEmpty) return;
+      final byBib = <String, LivePosition>{
+        for (final position in positions) position.bib: position,
+      };
+      var changed = false;
+      final updated = _trackedBibs.map((row) {
+        final position = byBib['${row['bib']}'];
+        if (position == null) return row;
+        final distance = '${position.distanceKm.toStringAsFixed(1)} km';
+        final location = position.isStale ? 'Čekam poziciju' : 'Lokacija uživo';
+        final progress = (position.progress * 100).round();
+        if (row['dist'] == distance &&
+            row['pace'] == position.pace &&
+            row['loc'] == location &&
+            row['bar'] == progress) {
+          return row;
+        }
+        changed = true;
+        return <String, dynamic>{
+          ...row,
+          'dist': distance,
+          'pace': position.pace,
+          'loc': location,
+          'bar': progress,
+        };
       }).toList();
+      if (changed) setState(() => _trackedBibs = updated);
     });
   }
 
@@ -108,16 +160,35 @@ class _RunTrackAppState extends State<RunTrackApp> {
       _profile = profile;
     });
     _loadFollowedBibs();
-    if (profile.isRunner && profile.bib != null && profile.bib!.trim().isNotEmpty) {
+    if (!_repo.isEnabled && profile.followedBibs.isNotEmpty) {
+      setState(() {
+        _trackedBibs = profile.followedBibs
+            .map((bib) => <String, dynamic>{
+                  'bib': bib,
+                  'name': 'Trkač #$bib',
+                  'dist': '0.0 km',
+                  'pace': '—',
+                  'loc': 'Čekam poziciju',
+                  'bar': 0,
+                })
+            .toList();
+      });
+    }
+    if (profile.isRunner &&
+        profile.bib != null &&
+        profile.bib!.trim().isNotEmpty) {
       _loadSplits(profile.bib!.trim());
     }
+    if (profile.isFan) _watchPositions();
   }
 
   void _handleLogout() {
+    _positionsSubscription?.cancel();
+    _positionsSubscription = null;
     setState(() {
       _profile = null;
       _trackedBibs = [];
-      _progress = 0.0;
+      _progress = 0.673;
       _pace = '—';
       _elapsed = Duration.zero;
       _splits = const [];
@@ -149,6 +220,18 @@ class _RunTrackAppState extends State<RunTrackApp> {
     _showToast('Dodat BIB #$bib');
   }
 
+  Future<void> _handleRemoveBib(String bib) async {
+    if (_repo.isEnabled) {
+      await _repo.removeFollow(bib);
+      await _loadFollowedBibs();
+    } else {
+      setState(() {
+        _trackedBibs.removeWhere((row) => '${row['bib']}' == bib);
+      });
+    }
+    _showToast('Uklonjen BIB #$bib');
+  }
+
   Future<void> _handleSaveSplits() async {
     final cleanBib = _profile?.bib?.trim();
     if (_profile == null || cleanBib == null || cleanBib.isEmpty) {
@@ -165,6 +248,89 @@ class _RunTrackAppState extends State<RunTrackApp> {
       ],
     );
     _showToast('Prolazna vremena sačuvana');
+  }
+
+  Future<void> _handleFeedback(String category, String message) async {
+    if (!_repo.isEnabled) {
+      _showToast('Povratne informacije su sačuvane u demo režimu');
+      return;
+    }
+    await _repo.saveFeedback(category: category, message: message);
+    _showToast('Hvala — povratne informacije su poslati');
+  }
+
+  Future<void> _showFeedbackDialog() async {
+    final controller = TextEditingController();
+    var category = 'Greška';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Povratne informacije'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: category,
+                      items: const [
+                        DropdownMenuItem(
+                            value: 'Greška', child: Text('Greška')),
+                        DropdownMenuItem(
+                            value: 'Predlog', child: Text('Predlog')),
+                        DropdownMenuItem(
+                            value: 'Ostalo', child: Text('Ostalo')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setDialogState(() => category = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controller,
+                      maxLines: 4,
+                      maxLength: 500,
+                      onChanged: (_) => setDialogState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Poruka',
+                        hintText: 'Opiši problem ili predlog...',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Otkaži'),
+                ),
+                TextButton(
+                  onPressed: controller.text.trim().isEmpty
+                      ? null
+                      : () {
+                          Navigator.pop(dialogContext);
+                          _handleFeedback(category, controller.text);
+                        },
+                  child: const Text('Pošalji'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    controller.dispose();
+  }
+
+  @override
+  void dispose() {
+    _positionsSubscription?.cancel();
+    super.dispose();
   }
 
   @override
@@ -202,6 +368,7 @@ class _RunTrackAppState extends State<RunTrackApp> {
               showToast: _showToast,
               trackedBibs: _trackedBibs,
               onAddBib: _handleAddBib,
+              onRemoveBib: _handleRemoveBib,
             ),
           if (_showToastFlag)
             Positioned(
@@ -209,6 +376,17 @@ class _RunTrackAppState extends State<RunTrackApp> {
               left: 0,
               right: 0,
               child: toast.ToastWidget(message: _toastMessage),
+            ),
+          if (_profile != null)
+            Positioned(
+              right: 16,
+              bottom: 82,
+              child: FloatingActionButton.small(
+                heroTag: 'feedback',
+                onPressed: _showFeedbackDialog,
+                tooltip: 'Povratne informacije',
+                child: const Icon(Icons.feedback_outlined),
+              ),
             ),
         ],
       ),

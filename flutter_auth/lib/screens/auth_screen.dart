@@ -4,6 +4,7 @@ import '../app_theme.dart';
 import '../auth_service.dart';
 import '../models/course.dart';
 import '../widgets/course_map.dart';
+
 class AuthScreen extends StatefulWidget {
   const AuthScreen({
     super.key,
@@ -213,7 +214,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 course: _course,
                 onCourse: (course) => setState(() => _course = course),
                 pickedBib: _followController.text.trim(),
-                onPickBib: (bib) => setState(() => _followController.text = bib),
+                onPickBib: (bib) =>
+                    setState(() => _followController.text = bib),
               ),
               const SizedBox(height: 14),
             ],
@@ -301,7 +303,9 @@ class _AuthScreenState extends State<AuthScreen> {
       onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
       tooltip: _obscurePassword ? 'Prikaži lozinku' : 'Sakrij lozinku',
       icon: Icon(
-        _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        _obscurePassword
+            ? Icons.visibility_off_outlined
+            : Icons.visibility_outlined,
         size: 18,
       ),
     );
@@ -438,7 +442,18 @@ class _SignupMap extends StatelessWidget {
         CourseMap(
           course: course,
           height: 232,
-          runners: const [],
+          runners: [
+            MapRunner(
+              bib: '892',
+              position: pointAlongRoute(course, 0.58),
+              label: '#892',
+            ),
+            MapRunner(
+              bib: '4072',
+              position: pointAlongRoute(course, 0.76),
+              label: '#4072',
+            ),
+          ],
           selectedBib: pickedBib,
           onRunnerTap: (runner) => onPickBib(runner.bib),
         ),
@@ -643,7 +658,8 @@ class _Field extends StatelessWidget {
             suffixIcon: suffix,
             filled: true,
             fillColor: context.bgCard,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide(color: context.border),
@@ -695,7 +711,8 @@ class _ModeSwitch extends StatelessWidget {
             TextSpan(
               style: TextStyle(fontSize: 12, color: context.textMuted),
               children: [
-                TextSpan(text: register ? 'Već imaš nalog?  ' : 'Nemaš nalog?  '),
+                TextSpan(
+                    text: register ? 'Već imaš nalog?  ' : 'Nemaš nalog?  '),
                 TextSpan(
                   text: register ? 'Prijavi se' : 'Registruj se',
                   style: const TextStyle(
@@ -734,7 +751,8 @@ class PrimaryLimeButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.lime,
           foregroundColor: AppColors.limeDark,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           elevation: 0,
         ),
         child: loading

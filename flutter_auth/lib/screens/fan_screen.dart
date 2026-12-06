@@ -14,6 +14,7 @@ class FanScreen extends StatefulWidget {
     required this.showToast,
     this.trackedBibs = const [],
     this.onAddBib,
+    this.onRemoveBib,
   });
 
   final String name;
@@ -23,6 +24,7 @@ class FanScreen extends StatefulWidget {
 
   /// Upisuje novo praćenje u bazu (tabela `follows`).
   final void Function(String bib, String name)? onAddBib;
+  final void Function(String bib)? onRemoveBib;
 
   @override
   State<FanScreen> createState() => _FanScreenState();
@@ -49,7 +51,7 @@ class _FanScreenState extends State<FanScreen> {
   final List<BibRunner> _tracked = [];
   String? _selectedRunnerBibForMap;
 
-@override
+  @override
   void initState() {
     super.initState();
     _tracked.addAll(widget.trackedBibs.map(BibRunner.fromMap));
@@ -61,11 +63,9 @@ class _FanScreenState extends State<FanScreen> {
     // Realtime pozicije stižu kroz roditelja, pa lista mora da se uskladi.
     final incoming = widget.trackedBibs.map(BibRunner.fromMap).toList();
     if (_sameRunners(incoming)) return;
-    setState(() {
-      _tracked
-        ..clear()
-        ..addAll(incoming);
-    });
+    _tracked
+      ..clear()
+      ..addAll(incoming);
   }
 
   bool _sameRunners(List<BibRunner> incoming) {
@@ -132,7 +132,10 @@ class _FanScreenState extends State<FanScreen> {
         Expanded(
           child: _tab == 'bib'
               ? _buildBibTab()
-              : _MapTab(runners: _tracked, onSupport: _supportRunner, selectedBibFromBibTab: _selectedRunnerBibForMap),
+              : _MapTab(
+                  runners: _tracked,
+                  onSupport: _supportRunner,
+                  selectedBibFromBibTab: _selectedRunnerBibForMap),
         ),
         BottomNav(
           items: _tabs,
@@ -155,6 +158,17 @@ class _FanScreenState extends State<FanScreen> {
         });
       },
       onSupport: _supportRunner,
+      onRemove: (runner) {
+        final remove = widget.onRemoveBib;
+        if (remove != null) {
+          remove(runner.bib);
+        } else {
+          setState(() {
+            _tracked.removeWhere((item) => item.bib == runner.bib);
+          });
+          widget.showToast('Uklonjen BIB #${runner.bib}');
+        }
+      },
     );
   }
 
@@ -231,7 +245,9 @@ class _AppTop extends StatelessWidget {
             ),
             child: const Text('FAN MODE',
                 style: TextStyle(
-                    fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.limeDark)),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.limeDark)),
           ),
           const SizedBox(width: 10),
           GestureDetector(
@@ -273,6 +289,7 @@ class _BibTab extends StatelessWidget {
     required this.onAdd,
     required this.onSupport,
     required this.onMap,
+    required this.onRemove,
   });
 
   final List<BibRunner> runners;
@@ -280,6 +297,7 @@ class _BibTab extends StatelessWidget {
   final VoidCallback onAdd;
   final void Function(BibRunner runner) onSupport;
   final void Function(BibRunner runner) onMap;
+  final void Function(BibRunner runner) onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -311,7 +329,9 @@ class _BibTab extends StatelessWidget {
                       child: TextField(
                         controller: controller,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => onAdd(),
                         style: TextStyle(
@@ -323,8 +343,8 @@ class _BibTab extends StatelessWidget {
                           hintStyle: TextStyle(color: context.textMuted),
                           filled: true,
                           fillColor: context.bgCard,
-                          contentPadding:
-                              const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 13),
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide.none),
@@ -333,8 +353,8 @@ class _BibTab extends StatelessWidget {
                               borderSide: BorderSide(color: context.border)),
                           focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
-                              borderSide:
-                                  const BorderSide(color: AppColors.lime, width: 1.5)),
+                              borderSide: const BorderSide(
+                                  color: AppColors.lime, width: 1.5)),
                         ),
                       ),
                     ),
@@ -350,7 +370,8 @@ class _BibTab extends StatelessWidget {
                               borderRadius: BorderRadius.circular(14)),
                           padding: const EdgeInsets.symmetric(horizontal: 18),
                         ),
-                        child: const Text('+ Dodaj', style: TextStyle(fontSize: 13)),
+                        child: const Text('+ Dodaj',
+                            style: TextStyle(fontSize: 13)),
                       ),
                     ),
                   ],
@@ -367,6 +388,7 @@ class _BibTab extends StatelessWidget {
                 runner: runner,
                 onMap: () => onMap(runner),
                 onSupport: () => onSupport(runner),
+                onRemove: () => onRemove(runner),
               ),
           const SizedBox(height: 90),
         ],
@@ -398,11 +420,13 @@ class _BibCard extends StatelessWidget {
     required this.runner,
     required this.onMap,
     required this.onSupport,
+    required this.onRemove,
   });
 
   final BibRunner runner;
   final VoidCallback onMap;
   final VoidCallback onSupport;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -426,7 +450,8 @@ class _BibCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(
                         color: AppColors.lime.withValues(alpha: 0.14),
                         border: Border.all(color: AppColors.borderStrong),
@@ -440,7 +465,8 @@ class _BibCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 5),
                     Text(runner.name,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                        style: const TextStyle(
+                            fontSize: 17, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),
@@ -454,7 +480,8 @@ class _BibCard extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           fontFamily: 'JetBrains Mono')),
                   Text(runner.pace,
-                      style: const TextStyle(fontSize: 11, color: AppColors.danger)),
+                      style: const TextStyle(
+                          fontSize: 11, color: AppColors.danger)),
                 ],
               ),
             ],
@@ -473,20 +500,39 @@ class _BibCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 40,
-            child: ElevatedButton(
-              onPressed: onSupport,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.bgPill,
-                foregroundColor: context.textMain,
-                side: BorderSide(color: context.border),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 40,
+                  child: ElevatedButton(
+                    onPressed: onSupport,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: context.bgPill,
+                      foregroundColor: context.textMain,
+                      side: BorderSide(color: context.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text(
+                      'Pošalji podršku u slušalice',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              child: const Text('Pošalji podršku u slušalice',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            ),
+              const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Ukloni praćenje',
+                onPressed: onRemove,
+                icon: const Icon(Icons.delete_outline),
+                color: AppColors.danger,
+              ),
+            ],
           ),
         ],
       ),
@@ -533,13 +579,18 @@ class _GhostLink extends StatelessWidget {
       onTap: onTap,
       child: Text(label,
           style: const TextStyle(
-              fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.lime)),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.lime)),
     );
   }
 }
 
 class _MapTab extends StatefulWidget {
-  const _MapTab({required this.runners, required this.onSupport, this.selectedBibFromBibTab});
+  const _MapTab(
+      {required this.runners,
+      required this.onSupport,
+      this.selectedBibFromBibTab});
 
   final List<BibRunner> runners;
   final ValueChanged<BibRunner> onSupport;
@@ -629,8 +680,9 @@ class _MapTabState extends State<_MapTab> {
             course: _course,
             runner: selectedRunner,
             stop: _stop,
-            onSupport:
-                selectedRunner == null ? null : () => widget.onSupport(selectedRunner),
+            onSupport: selectedRunner == null
+                ? null
+                : () => widget.onSupport(selectedRunner),
             onClose: () => _pickStop(null),
           ),
           const SizedBox(height: 10),
@@ -654,8 +706,8 @@ class _MapTabState extends State<_MapTab> {
                   _ZoneRow(
                     stop: stop,
                     active: _selectedStop == stop.label,
-                    onTap: () =>
-                        _pickStop(_selectedStop == stop.label ? null : stop.label),
+                    onTap: () => _pickStop(
+                        _selectedStop == stop.label ? null : stop.label),
                   ),
               ],
             ),
@@ -694,9 +746,8 @@ class _FanMapDetail extends StatelessWidget {
             ? 'ZONA · ${course.label.toUpperCase()}'
             : 'MAPA · ${course.label.toUpperCase()}';
 
-    final title = selectedRunner?.name ??
-        selectedStop?.label ??
-        'Klikni pin na mapi';
+    final title =
+        selectedRunner?.name ?? selectedStop?.label ?? 'Klikni pin na mapi';
 
     final body = selectedRunner != null
         ? '${selectedRunner.dist} · tempo ${selectedRunner.pace} · ${selectedRunner.loc}'
@@ -719,7 +770,8 @@ class _FanMapDetail extends StatelessWidget {
             children: [
               Flexible(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: AppColors.lime.withValues(alpha: 0.14),
                     border: Border.all(color: AppColors.borderStrong),
@@ -745,10 +797,12 @@ class _FanMapDetail extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(title,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              style:
+                  const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(body,
-              style: TextStyle(fontSize: 12, color: context.textMuted, height: 1.5)),
+              style: TextStyle(
+                  fontSize: 12, color: context.textMuted, height: 1.5)),
           if (selectedRunner != null) ...[
             const SizedBox(height: 12),
             SizedBox(
@@ -760,11 +814,12 @@ class _FanMapDetail extends StatelessWidget {
                   backgroundColor: context.bgPill,
                   foregroundColor: context.textMain,
                   side: BorderSide(color: context.border),
-                  shape:
-                      RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
                 ),
                 child: const Text('Pošalji podršku u slušalice',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    style:
+                        TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
               ),
             ),
           ],
@@ -775,7 +830,8 @@ class _FanMapDetail extends StatelessWidget {
 }
 
 class _ZoneRow extends StatelessWidget {
-  const _ZoneRow({required this.stop, required this.active, required this.onTap});
+  const _ZoneRow(
+      {required this.stop, required this.active, required this.onTap});
 
   final MapStop stop;
   final bool active;
@@ -790,7 +846,9 @@ class _ZoneRow extends StatelessWidget {
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? AppColors.lime.withValues(alpha: 0.10) : Colors.transparent,
+          color: active
+              ? AppColors.lime.withValues(alpha: 0.10)
+              : Colors.transparent,
           border: Border.all(
             color: active ? AppColors.borderStrong : Colors.transparent,
           ),
