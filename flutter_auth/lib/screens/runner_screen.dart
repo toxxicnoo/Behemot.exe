@@ -74,6 +74,8 @@ class _RunnerScreenState extends State<RunnerScreen> {
 
   String _tab = 'home';
   WeatherData? _fetchedWeather;
+  final WeatherService _weatherService = WeatherService();
+  bool _weatherFailed = false;
   int get _tabIndex {
     final index = _tabIds.indexOf(_tab);
     return index < 0 ? 0 : index;
@@ -87,17 +89,32 @@ class _RunnerScreenState extends State<RunnerScreen> {
   }
 
   Future<void> _loadWeather() async {
-    final data = await WeatherService().getCurrentWeather(location: 'Beograd');
-    if (!mounted) return;
-    setState(() => _fetchedWeather = data);
+    try {
+      final data = await _weatherService.getCurrentWeather(location: 'Beograd');
+      if (!mounted) return;
+      setState(() => _fetchedWeather = data);
+    } on WeatherServiceException {
+      if (!mounted) return;
+      setState(() => _weatherFailed = true);
+    }
   }
+
+  @override
+  void dispose() {
+    _weatherService.close();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         _AppTop(bib: widget.bib, coveredKm: widget.coveredKm, course: widget.course, onSosPressed: widget.onSosPressed, onLogout: widget.onLogout),
         const SizedBox(height: 10),
-        _WeatherCard(weather: widget.weather ?? _fetchedWeather),
+        _WeatherCard(
+          weather: widget.weather ?? _fetchedWeather,
+          failed: _weatherFailed,
+        ),
         const SizedBox(height: 10),
         _CountdownRow(elapsed: widget.elapsed),
         const SizedBox(height: 10),
@@ -314,9 +331,10 @@ class _IconButtonMini extends StatelessWidget {
 }
 
 class _WeatherCard extends StatelessWidget {
-  const _WeatherCard({required this.weather});
+  const _WeatherCard({required this.weather, required this.failed});
 
   final WeatherData? weather;
+  final bool failed;
 
   @override
   Widget build(BuildContext context) {
@@ -342,7 +360,11 @@ class _WeatherCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  weather == null ? 'Učitavanje prognoze...' : data!.detailsText,
+                  weather != null
+                      ? data!.detailsText
+                      : failed
+                          ? 'Prognoza nije dostupna'
+                          : 'Učitavanje prognoze...',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -351,7 +373,11 @@ class _WeatherCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  weather == null ? 'Molimo sačekajte trenutak' : data!.windText,
+                  weather != null
+                      ? data!.windText
+                      : failed
+                          ? 'Pokušajte ponovo kasnije'
+                          : 'Molimo sačekajte trenutak',
                   style: TextStyle(fontSize: 11, color: context.textMuted),
                 ),
               ],
