@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PLACEHOLDER — zameni ovaj fajl zvaničnim GPX-om trke na 10 km.
+  Aplikacija čita samo <trkpt lat=".." lon="..">; sve ostalo (okrepe, fan zone)
+  se računa iz kilometraže, pa se pinovi sami prerasporede na novu rutu.
+-->
+<gpx version="1.1" creator="RunTrack" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Trka građana 10 km (aproksimacija)</name>
+    <trkseg>
+      <trkpt lat="44.8230" lon="20.4500"/>
+      <trkpt lat="44.8188" lon="20.4556"/>
+      <trkpt lat="44.8140" lon="20.4600"/>
+      <trkpt lat="44.8080" lon="20.4700"/>
+      <trkpt lat="44.8055" lon="20.4660"/>
+      <trkpt lat="44.8110" lon="20.4640"/>
+      <trkpt lat="44.8150" lon="20.4720"/>
+      <trkpt lat="44.8200" lon="20.4640"/>
+      <trkpt lat="44.8230" lon="20.4500"/>
+    </trkseg>
+  </trk>
+</gpx>
