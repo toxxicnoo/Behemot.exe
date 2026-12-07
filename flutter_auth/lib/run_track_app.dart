@@ -35,9 +35,9 @@ class _RunTrackAppState extends State<RunTrackApp> {
   bool _showToastFlag = false;
 
   // Runner state
-  double _progress = 14.2 / 21.1;
-  String _pace = '4:48 /km';
-  Duration _elapsed = const Duration(minutes: 68, seconds: 24);
+  double _progress = 0.0;
+  String _pace = '—';
+  Duration _elapsed = Duration.zero;
   List<SplitRow> _splits = const [];
 
   @override
@@ -108,15 +108,18 @@ class _RunTrackAppState extends State<RunTrackApp> {
       _profile = profile;
     });
     _loadFollowedBibs();
+    if (profile.isRunner && profile.bib != null && profile.bib!.trim().isNotEmpty) {
+      _loadSplits(profile.bib!.trim());
+    }
   }
 
   void _handleLogout() {
     setState(() {
       _profile = null;
       _trackedBibs = [];
-      _progress = 14.2 / 21.1;
-      _pace = '4:48 /km';
-      _elapsed = const Duration(minutes: 68, seconds: 24);
+      _progress = 0.0;
+      _pace = '—';
+      _elapsed = Duration.zero;
       _splits = const [];
     });
     _auth.signOut();
@@ -147,9 +150,13 @@ class _RunTrackAppState extends State<RunTrackApp> {
   }
 
   Future<void> _handleSaveSplits() async {
-    if (_profile == null || _profile!.bib == null) return;
+    final cleanBib = _profile?.bib?.trim();
+    if (_profile == null || cleanBib == null || cleanBib.isEmpty) {
+      _showToast('Nema startnog broja (BIB) na profilu');
+      return;
+    }
     await _repo.saveSplits(
-      bib: _profile!.bib!,
+      bib: cleanBib,
       splits: [
         SplitRow(
           distanceKm: _progress * kHalfMarathon.distanceKm,
@@ -173,7 +180,9 @@ class _RunTrackAppState extends State<RunTrackApp> {
             )
           else if (_profile!.isRunner)
             RunnerScreen(
-              bib: _profile!.bib ?? '4072',
+              bib: (_profile!.bib?.trim().isNotEmpty ?? false)
+                  ? _profile!.bib!.trim()
+                  : '—',
               onLogout: _handleLogout,
               showToast: _showToast,
               trackedBibs: _trackedBibs,

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import '../app_theme.dart';
 import '../auth_service.dart';
 import '../models/course.dart';
 import '../widgets/course_map.dart';
-
 class AuthScreen extends StatefulWidget {
   const AuthScreen({
     super.key,
@@ -39,7 +37,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String? _notice;
 
   final _formKey = GlobalKey<FormState>();
-  final _bibController = TextEditingController(text: '4072');
+  final _bibController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
@@ -186,7 +184,7 @@ class _AuthScreenState extends State<AuthScreen> {
     widget.onAuthenticated(
       AppProfile.demo(
         role: _role,
-        bib: _isRunner ? (bib.isEmpty ? '4072' : bib) : null,
+        bib: _isRunner && bib.isNotEmpty ? bib : null,
         displayName: _isRunner ? 'Demo trkač' : 'Gost',
         followedBibs: !_isRunner && followed.isNotEmpty
             ? <String>[followed]
@@ -440,24 +438,7 @@ class _SignupMap extends StatelessWidget {
         CourseMap(
           course: course,
           height: 232,
-          runners: [
-            // Demo runners for the signup map visualization
-            MapRunner(
-              bib: '4072',
-              position: pointAlongRoute(course, 0.22),
-              label: '#4072',
-            ),
-            MapRunner(
-              bib: '892',
-              position: pointAlongRoute(course, 0.48),
-              label: '#892',
-            ),
-            MapRunner(
-              bib: '1184',
-              position: pointAlongRoute(course, 0.74),
-              label: '#1184',
-            ),
-          ],
+          runners: const [],
           selectedBib: pickedBib,
           onRunnerTap: (runner) => onPickBib(runner.bib),
         ),

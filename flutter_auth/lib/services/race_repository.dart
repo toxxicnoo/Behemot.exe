@@ -93,18 +93,19 @@ class RaceRepository {
 
   /// Upisuje profil u `profiles` (trigger to već radi za nove naloge,
   /// ovo pokriva stare naloge i promene imena/BIB-a).
-  Future<void> ensureProfile({
+ Future<void> ensureProfile({
     required String id,
     required String displayName,
     required String role,
     String? bib,
   }) async {
     if (!isEnabled) return;
+    final cleanBib = bib?.trim();
     await _sb.from('profiles').upsert(<String, dynamic>{
       'id': id,
       'display_name': displayName,
       'role': role,
-      if (bib != null && bib.isNotEmpty) 'bib': bib,
+      if (cleanBib != null && cleanBib.isNotEmpty) 'bib': cleanBib,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     });
   }
@@ -138,7 +139,7 @@ class RaceRepository {
 
   // --- pozicije ------------------------------------------------------------
 
-  /// Trkač upisuje svoju trenutnu poziciju.
+/// Trkač upisuje svoju trenutnu poziciju.
   Future<void> pushPosition({
     required String bib,
     required String courseId,
@@ -148,25 +149,37 @@ class RaceRepository {
     double? lat,
     double? lng,
   }) async {
-    if (!isEnabled || _uid == null || bib.isEmpty) return;
-    await _sb.from('positions').upsert(<String, dynamic>{
-      'bib': bib,
-      'runner_id': _uid,
-      'course': courseId,
-      'progress': progress.clamp(0.0, 1.0),
-      'distance_km': double.parse(distanceKm.toStringAsFixed(2)),
-      'pace': pace,
-      if (lat != null) 'lat': lat,
-      if (lng != null) 'lng': lng,
-      'updated_at': DateTime.now().toUtc().toIso8601String(),
-    });
+    final cleanBib = bib.trim();
+    if (!isEnabled || _uid == null || cleanBib.isEmpty) return;
+    await _sb.from('positions').upsert(
+      <String, dynamic>{
+        'bib': cleanBib,
+        'runner_id': _uid,
+        'course': courseId,
+        'progress': progress.clamp(0.0, 1.0),
+        'distance_km': double.parse(distanceKm.toStringAsFixed(2)),
+        'pace': pace,
+        if (lat != null) 'lat': lat,
+        if (lng != null) 'lng': lng,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      onConflict: 'bib',
+    );
   }
 
   Future<List<LivePosition>> fetchPositions(List<String> bibs) async {
     if (!isEnabled || bibs.isEmpty) return const <LivePosition>[];
-    final rows = await _sb.from('positions').select().inFilter('bib', bibs);
+    final cleanBibs = bibs
+        .map((b) => b.trim())
+        .where((b) => b.isNotEmpty)
+        .toSet()
+        .toList();
+    if (cleanBibs.isEmpty) return const <LivePosition>[];
+    final rows =
+        await _sb.from('positions').select().inFilter('bib', cleanBibs);
     return rows.map(LivePosition.fromRow).toList();
   }
+  
 
   /// Sve pozicije, uživo (Supabase Realtime).
   Stream<List<LivePosition>> watchPositions() {
@@ -183,12 +196,13 @@ class RaceRepository {
     required String bib,
     required List<SplitRow> splits,
   }) async {
-    if (!isEnabled || _uid == null || splits.isEmpty) return;
+    final cleanBib = bib.trim();
+    if (!isEnabled || _uid == null || cleanBib.isEmpty || splits.isEmpty) return;
     await _sb.from('splits').upsert(
-      <Map<String, dynamic>>[
+      [
         for (final split in splits)
           <String, dynamic>{
-            'bib': bib,
+            'bib': cleanBib,
             'runner_id': _uid,
             'distance_km': double.parse(split.distanceKm.toStringAsFixed(2)),
             'elapsed_seconds': split.elapsedSeconds,
@@ -199,9 +213,13 @@ class RaceRepository {
   }
 
   Future<List<SplitRow>> fetchSplits(String bib) async {
-    if (!isEnabled) return const <SplitRow>[];
-    final rows =
-        await _sb.from('splits').select().eq('bib', bib).order('distance_km');
+    final cleanBib = bib.trim();
+    if (!isEnabled || cleanBib.isEmpty) return const <SplitRow>[];
+    final rows = await _sb
+        .from('splits')
+        .select()
+        .eq('bib', cleanBib)
+        .order('distance_km');
     return rows.map(SplitRow.fromRow).toList();
   }
 }

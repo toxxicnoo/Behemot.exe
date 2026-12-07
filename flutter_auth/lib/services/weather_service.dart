@@ -53,27 +53,11 @@ class WeatherService {
   Future<WeatherData> getCurrentWeather({
     String location = 'Beograd',
   }) async {
-    if (!isEnabled) {
-      // Demo režim - simuliraj mrežni delay
-      await Future.delayed(const Duration(milliseconds: 500));
-      return WeatherData.demo();
-    }
+    await Future.delayed(const Duration(milliseconds: 500));
 
-    // TODO: Implementirati poziv ka OpenWeatherMap API-u
-    // Primer:
-    // final response = await http.get(
-    //   Uri.parse('https://api.openweathermap.org/data/2.5/weather?q=$location&appid=$apiKey&units=metric'),
-    // );
-    // final data = jsonDecode(response.body);
-    // return WeatherData(
-    //   temperature: data['main']['temp'].round(),
-    //   condition: data['weather'][0]['description'],
-    //   location: data['name'],
-    //   windSpeed: data['wind']['speed'].round(),
-    //   feelsLike: data['main']['feels_like'].round(),
-    // );
-
-    throw UnimplementedError('Weather API nije implementiran');
+    // TODO: Ovde naknadno dodaj pravi API poziv (npr. OpenWeatherMap / Open-Meteo)
+    // i parsiraj podatke u WeatherData. Ako poziv ne uspe, vrati WeatherData.demo().
+    return WeatherData.demo();
   }
 
   /// Stream za real-time ažuriranje vremenske prognoze.

@@ -254,13 +254,13 @@
     .weather-card {
       display: flex; align-items: center; gap: 12px;
       padding: 16px; background: var(--bg-card);
-      border: 1px solid var(--border); border-radius: 20px; margin-left: 24px; margin-right: 24px;;
+      border: 1px solid var(--border); border-radius: 20px;
     }
     .weather-big { font-size: 28px; font-weight: 700; }
     .weather-info { display: flex; flex-direction: column; gap: 2px; }
     .weather-loc { font-size: 13px; font-weight: 600; }
     .weather-cond { font-size: 11px; color: var(--text-muted); }
-    .countdown-row { display: flex; gap: 8px; margin-top: 10px; margin-bottom: 10px; margin-left: 24px; margin-right: 24px;}
+    .countdown-row { display: flex; gap: 8px; margin-top: 10px; }
     .countdown-item {
       flex: 1; text-align: center;
       background: var(--bg-pill); border: 1px solid var(--border);
@@ -702,46 +702,6 @@
           <div class="field-error" id="addBibError" style="margin-top:6px; text-align:left;"></div>
         </div>
         <div id="bibListContainer" style="display:flex; flex-direction:column; gap:12px;">
-          <div class="bib-card fade-in">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <span class="bib-pill mono">BIB #4072</span>
-                <div style="font-size:17px; font-weight:700; margin-top:5px;">Marko Petrović</div>
-              </div>
-              <div style="text-align:right;">
-                <div class="mono" style="font-size:17px; font-weight:700;">14.2 km</div>
-                <div style="font-size:11px; color:var(--text-muted);">Tempo 4:48 /km</div>
-              </div>
-            </div>
-            <div class="bar-bg">
-              <div class="bar-fill" id="barFill4072" style="width: 67%;"></div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
-              <span>Lokacija: Brankov prilaz</span>
-              <button class="ghost-link" onclick="focusTrackedOnMap('4072', 'Marko Petrović', '14.2 km · Brankov prilaz', 185, 122)">Prikaži na mapi →</button>
-            </div>
-            <button class="action-soft mt-8" onclick="showToast('Poslat navijački zvuk za BIB #4072')">Pošalji podršku u slušalice</button>
-          </div>
-          <div class="bib-card fade-in">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <div>
-                <span class="bib-pill mono">BIB #892</span>
-                <div style="font-size:17px; font-weight:700; margin-top:5px;">Jelena Kovačević</div>
-              </div>
-              <div style="text-align:right;">
-                <div class="mono" style="font-size:17px; font-weight:700;">18.5 km</div>
-                <div style="font-size:11px; color:var(--text-muted);">Tempo 5:10 /km</div>
-              </div>
-            </div>
-            <div class="bar-bg">
-              <div class="bar-fill" id="barFill892" style="width: 88%;"></div>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
-              <span>Lokacija: Novi Beograd · Bulevar</span>
-              <button class="ghost-link" onclick="focusTrackedOnMap('892', 'Jelena Kovačević', '18.5 km · Novi Beograd', 110, 178)">Prikaži na mapi →</button>
-            </div>
-            <button class="action-soft mt-8" onclick="showToast('Poslat navijački zvuk za BIB #892')">Pošalji podršku u slušalice</button>
-          </div>
         </div>
         <div id="bibEmptyState" class="empty-state hidden">
           <div class="empty-icon">🏃‍♂️</div>
@@ -772,7 +732,7 @@
           </svg>
         </div>
         <div class="event-box" id="fanInfoBox">
-          <div class="event-badge mono" id="fanSpotTag">PRAĆENI TRKAČ · BIB #4072</div>
+          <div class="event-badge mono" id="fanSpotTag">PRVAĆENI TRKAČ · BIB #4072</div>
           <div style="font-size:15px; font-weight:700; margin-bottom:4px;" id="fanSpotTitle">Marko Petrović · 14.2 km</div>
           <div style="font-size:12px; color:var(--text-muted); line-height:1.5;" id="fanSpotDesc">
             Trenutno kod Brankovog prilaza, tempo 4:48 min/km. Klikni bilo koji pin na mapi za dešavanja i fan zone.
@@ -876,12 +836,9 @@
     let isRefreshing = false;
     let runnerInterval = null;
     let runnerPosition = { dist: 14.2, x: 185, y: 122 };
-    let trackedBibs = [
-      { bib: '4072', name: 'Marko Petrović', dist: 14.2, pace: '4:48', loc: 'Brankov prilaz', x: 185, y: 122, bar: 67 },
-      { bib: '892', name: 'Jelena Kovačević', dist: 18.5, pace: '5:10', loc: 'Novi Beograd · Bulevar', x: 110, y: 178, bar: 88 }
-    ];
+    let trackedBibs = [];
     const raceDay = new Date('2026-04-19T09:00:00').getTime();
-
+addBibRunner
     function showToast(text, duration = 2300) {
       const box = document.getElementById('toastBox');
       box.textContent = text;
@@ -953,8 +910,19 @@
     updateCountdown();
 
     function updateWeather() {
-      const temps = [16, 17, 18, 19];
-      document.getElementById('weatherTemp').textContent = temps[Math.floor(Math.random() * temps.length)] + '°';
+      const hour = new Date().getHours();
+      const isNight = hour < 6 || hour >= 20;
+      const isAfternoon = hour >= 12 && hour < 17;
+
+      const temp = isAfternoon ? 22 : (isNight ? 15 : 18);
+      const condition = isNight ? 'Vedro' : (isAfternoon ? 'Sunčano' : 'Delimično oblačno');
+      const wind = isAfternoon ? 14 : 12;
+      const feelsLike = isAfternoon ? 24 : (isNight ? 14 : 16);
+
+      document.getElementById('weatherTemp').textContent = temp + '°';
+      document.getElementById('weatherLoc').textContent = 'Beograd · ' + condition;
+      document.getElementById('weatherCond').textContent =
+        'Vetar ' + wind + ' km/h · Osećaj ' + feelsLike + '°';
     }
     setInterval(updateWeather, 60000);
     updateWeather();
@@ -1161,12 +1129,14 @@
         return;
       }
       const newBib = {
-        bib, name: 'Trkač #' + bib, dist: (Math.random() * 15 + 3).toFixed(1),
-        pace: (4 + Math.random() * 2).toFixed(2).replace('.', ':') + ' /km',
-        loc: 'Staza Beograda',
-        x: 120 + Math.random() * 150,
-        y: 100 + Math.random() * 140,
-        bar: Math.floor(Math.random() * 70) + 20
+        bib,
+        name: 'Trkač #' + bib,
+        dist: '0.0',
+        pace: '—',
+        loc: 'Čeka poziciju',
+        x: 185,
+        y: 122,
+        bar: 0
       };
       trackedBibs.unshift(newBib);
       renderBibList();

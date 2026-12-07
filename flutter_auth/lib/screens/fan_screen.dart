@@ -49,40 +49,16 @@ class _FanScreenState extends State<FanScreen> {
   final List<BibRunner> _tracked = [];
   String? _selectedRunnerBibForMap;
 
-  static const List<BibRunner> _demoRunners = [
-    BibRunner(
-      bib: '4072',
-      name: 'Marko Petrović',
-      dist: '14.2 km',
-      pace: '4:48 /km',
-      loc: 'Brankov prilaz',
-      bar: 67,
-    ),
-    BibRunner(
-      bib: '892',
-      name: 'Jelena Kovačević',
-      dist: '18.5 km',
-      pace: '5:10 /km',
-      loc: 'Novi Beograd · Bulevar',
-      bar: 88,
-    ),
-  ];
-
-  @override
+@override
   void initState() {
     super.initState();
-    if (widget.trackedBibs.isEmpty) {
-      _tracked.addAll(_demoRunners);
-    } else {
-      _tracked.addAll(widget.trackedBibs.map(BibRunner.fromMap));
-    }
+    _tracked.addAll(widget.trackedBibs.map(BibRunner.fromMap));
   }
 
   @override
   void didUpdateWidget(covariant FanScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Realtime pozicije stižu kroz roditelja, pa lista mora da se uskladi.
-    if (widget.trackedBibs.isEmpty) return;
     final incoming = widget.trackedBibs.map(BibRunner.fromMap).toList();
     if (_sameRunners(incoming)) return;
     setState(() {

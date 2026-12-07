@@ -15,8 +15,8 @@ class RunnerScreen extends StatefulWidget {
     required this.showToast,
     this.trackedBibs = const [],
     this.onAddBib,
-    this.progress = 14.2 / 21.1,
-    this.pace = '4:48 /km',
+    this.progress = 0.0,
+    this.pace = '—',
     this.elapsed = Duration.zero,
     this.splits = const <SplitRow>[],
     this.onSaveSplits,
@@ -73,19 +73,31 @@ class _RunnerScreenState extends State<RunnerScreen> {
   ];
 
   String _tab = 'home';
-
+  WeatherData? _fetchedWeather;
   int get _tabIndex {
     final index = _tabIds.indexOf(_tab);
     return index < 0 ? 0 : index;
   }
+  @override
+  void initState() {
+    super.initState();
+    if (widget.weather == null) {
+      _loadWeather();
+    }
+  }
 
+  Future<void> _loadWeather() async {
+    final data = await WeatherService().getCurrentWeather(location: 'Beograd');
+    if (!mounted) return;
+    setState(() => _fetchedWeather = data);
+  }
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         _AppTop(bib: widget.bib, coveredKm: widget.coveredKm, course: widget.course, onSosPressed: widget.onSosPressed, onLogout: widget.onLogout),
         const SizedBox(height: 10),
-        _WeatherCard(weather: widget.weather),
+        _WeatherCard(weather: widget.weather ?? _fetchedWeather),
         const SizedBox(height: 10),
         _CountdownRow(elapsed: widget.elapsed),
         const SizedBox(height: 10),
@@ -117,6 +129,7 @@ class _RunnerScreenState extends State<RunnerScreen> {
           pace: widget.pace,
           elapsed: widget.elapsed,
           course: widget.course,
+          onSosPressed: widget.onSosPressed,
         );
       default:
         return _HomeTab(
@@ -124,6 +137,7 @@ class _RunnerScreenState extends State<RunnerScreen> {
           pace: widget.pace,
           elapsed: widget.elapsed,
           course: widget.course,
+          onSosPressed: widget.onSosPressed,
         );
     }
   }
@@ -306,6 +320,8 @@ class _WeatherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final data = weather;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 24),
       padding: const EdgeInsets.all(16),
@@ -317,7 +333,7 @@ class _WeatherCard extends StatelessWidget {
       child: Row(
         children: [
           Text(
-            weather?.temperatureText ?? '--°',
+            weather == null ? '--°' : data!.temperatureText,
             style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
           ),
           const SizedBox(width: 12),
@@ -326,12 +342,18 @@ class _WeatherCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  weather?.detailsText ?? '',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.textMain)),
+                  weather == null ? 'Učitavanje prognoze...' : data!.detailsText,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: context.textMain,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Text(
-                  weather?.windText ?? '',
-                    style: TextStyle(fontSize: 11, color: context.textMuted)),
+                  weather == null ? 'Molimo sačekajte trenutak' : data!.windText,
+                  style: TextStyle(fontSize: 11, color: context.textMuted),
+                ),
               ],
             ),
           ),
@@ -370,7 +392,6 @@ class _CountdownItem extends StatelessWidget {
 
   final String val;
   final String lbl;
-
   @override
   Widget build(BuildContext context) {
     return Expanded(
@@ -406,12 +427,14 @@ class _HomeTab extends StatelessWidget {
     required this.pace,
     required this.elapsed,
     required this.course,
+    required this.onSosPressed,
   });
 
   final double coveredKm;
   final String pace;
   final Duration elapsed;
   final RaceCourse course;
+  final VoidCallback onSosPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -442,7 +465,7 @@ class _HomeTab extends StatelessWidget {
             width: double.infinity,
             height: 52,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () => _showSosDialog(context, onSosPressed),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.dangerSoft,
                 foregroundColor: AppColors.danger,
@@ -459,7 +482,6 @@ class _HomeTab extends StatelessWidget {
     );
   }
 }
-
 class _LimeCard extends StatelessWidget {
   const _LimeCard({
     required this.kicker,
@@ -966,7 +988,7 @@ class _SplitsTab extends StatelessWidget {
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: context.textMain)),
-                    _MiniBtn(label: '⟳', onTap: () => onSave?.call()),
+                    _MiniBtn(label: '⟳', onTap: () {}),
                   ],
                 ),
                 const SizedBox(height: 12),
