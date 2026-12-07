@@ -34,7 +34,8 @@ class LivePosition {
       progress: progress.clamp(0.0, 1.0),
       distanceKm: (row['distance_km'] as num?)?.toDouble() ?? 0,
       pace: (row['pace'] as Object?)?.toString() ?? '—',
-      updatedAt: DateTime.tryParse((row['updated_at'] as Object?)?.toString() ?? ''),
+      updatedAt:
+          DateTime.tryParse((row['updated_at'] as Object?)?.toString() ?? ''),
     );
   }
 
@@ -93,7 +94,7 @@ class RaceRepository {
 
   /// Upisuje profil u `profiles` (trigger to već radi za nove naloge,
   /// ovo pokriva stare naloge i promene imena/BIB-a).
- Future<void> ensureProfile({
+  Future<void> ensureProfile({
     required String id,
     required String displayName,
     required String role,
@@ -137,9 +138,24 @@ class RaceRepository {
     await _sb.from('follows').delete().eq('fan_id', _uid!).eq('bib', bib);
   }
 
+  // --- povratne informacije -----------------------------------------------
+
+  Future<void> saveFeedback({
+    required String category,
+    required String message,
+  }) async {
+    final cleanMessage = message.trim();
+    if (!isEnabled || _uid == null || cleanMessage.isEmpty) return;
+    await _sb.from('feedback').insert(<String, dynamic>{
+      'user_id': _uid,
+      'category': category,
+      'message': cleanMessage,
+    });
+  }
+
   // --- pozicije ------------------------------------------------------------
 
-/// Trkač upisuje svoju trenutnu poziciju.
+  /// Trkač upisuje svoju trenutnu poziciju.
   Future<void> pushPosition({
     required String bib,
     required String courseId,
@@ -169,25 +185,19 @@ class RaceRepository {
 
   Future<List<LivePosition>> fetchPositions(List<String> bibs) async {
     if (!isEnabled || bibs.isEmpty) return const <LivePosition>[];
-    final cleanBibs = bibs
-        .map((b) => b.trim())
-        .where((b) => b.isNotEmpty)
-        .toSet()
-        .toList();
+    final cleanBibs =
+        bibs.map((b) => b.trim()).where((b) => b.isNotEmpty).toSet().toList();
     if (cleanBibs.isEmpty) return const <LivePosition>[];
     final rows =
         await _sb.from('positions').select().inFilter('bib', cleanBibs);
     return rows.map(LivePosition.fromRow).toList();
   }
-  
 
   /// Sve pozicije, uživo (Supabase Realtime).
   Stream<List<LivePosition>> watchPositions() {
     if (!isEnabled) return Stream<List<LivePosition>>.value(const []);
-    return _sb
-        .from('positions')
-        .stream(primaryKey: <String>['bib'])
-        .map((rows) => rows.map(LivePosition.fromRow).toList());
+    return _sb.from('positions').stream(primaryKey: <String>['bib']).map(
+        (rows) => rows.map(LivePosition.fromRow).toList());
   }
 
   // --- prolazna vremena ----------------------------------------------------
@@ -197,7 +207,8 @@ class RaceRepository {
     required List<SplitRow> splits,
   }) async {
     final cleanBib = bib.trim();
-    if (!isEnabled || _uid == null || cleanBib.isEmpty || splits.isEmpty) return;
+    if (!isEnabled || _uid == null || cleanBib.isEmpty || splits.isEmpty)
+      return;
     await _sb.from('splits').upsert(
       [
         for (final split in splits)
@@ -293,8 +304,7 @@ class CourseSimulator {
   String _paceFor(RaceCourse course, Duration elapsed) {
     final km = _progress * course.distanceKm;
     if (km <= 0.2) return '—';
-    final secondsPerKm =
-        elapsed.inSeconds > 0 ? elapsed.inSeconds / km : 288.0;
+    final secondsPerKm = elapsed.inSeconds > 0 ? elapsed.inSeconds / km : 288.0;
     final minutes = secondsPerKm ~/ 60;
     final seconds = (secondsPerKm % 60).round();
     return '$minutes:${seconds.toString().padLeft(2, '0')} /km';
